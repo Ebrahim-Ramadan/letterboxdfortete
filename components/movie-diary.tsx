@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Bookmark, Check, CircleCheck, Clapperboard, Clock3, Film, Heart, House, ListPlus, LoaderCircle, Pencil, Play, Plus, Search, Star, ThumbsUp, Trash2, X } from 'lucide-react'
+import { Bookmark, Check, CircleCheck, Clapperboard, Film, Heart, House, ListPlus, LoaderCircle, Pencil, Play, Plus, Search, Star, ThumbsUp, Trash2, X } from 'lucide-react'
 import { AvatarCropper } from '@/components/avatar-cropper'
 import { SheetHandle } from '@/components/sheet-handle'
 
@@ -118,7 +118,7 @@ export function MovieDiary() {
     }
   }, [hasModal])
   useEffect(() => {
-    if (!ready || movies.length > 0) return
+    if (!ready) return
     const controller = new AbortController()
     setDiscovering(true)
     fetch('/api/movies/discover', { signal: controller.signal })
@@ -133,12 +133,11 @@ export function MovieDiary() {
       })
       .finally(() => { if (!controller.signal.aborted) setDiscovering(false) })
     return () => controller.abort()
-  }, [ready, movies.length])
+  }, [ready])
 
   const watched = useMemo(() => movies.filter((movie) => movie.status === 'watched'), [movies])
   const watchlist = useMemo(() => movies.filter((movie) => movie.status === 'watchlist'), [movies])
   const likes = useMemo(() => movies.filter((movie) => movie.favorite), [movies])
-  const activity = useMemo(() => [...movies].sort((a, b) => (b.watchedAt ?? '').localeCompare(a.watchedAt ?? '')), [movies])
   const activeList = lists.find((list) => list.id === activeListId)
 
   const showToast = useCallback((message: string) => {
@@ -357,12 +356,7 @@ export function MovieDiary() {
     </div>
 
     {tab === 'home' ? <>
-      {activity.length > 0 && <section className="peek-section"><SectionHeading icon={<Clock3 />} title="Recently added" action={() => setTab('films')} /><PosterRail movies={activity.slice(0, 10)} onSelect={setSelected} /></section>}
-      {watched.length > 0 && <section className="peek-section"><SectionHeading icon={<Film />} title="Watched" action={() => setTab('films')} /><PosterRail movies={watched.slice(0, 10)} onSelect={setSelected} /></section>}
-      {watchlist.length > 0 && <section className="peek-section"><SectionHeading icon={<Bookmark />} title="Later" action={() => setTab('watchlist')} /><PosterRail movies={watchlist.slice(0, 10)} onSelect={setSelected} /></section>}
-      {likes.length > 0 && <section className="peek-section"><SectionHeading icon={<Star />} title="Favorites" action={() => setTab('films')} /><PosterRail movies={likes.slice(0, 4)} onSelect={setSelected} /></section>}
-      {lists.some((list) => list.movieIds.length > 0) && <section className="peek-section"><SectionHeading icon={<ListPlus />} title="Lists" action={() => { setActiveListId(null); setTab('lists') }} /><div className="home-list-chips">{lists.filter((list) => list.movieIds.length > 0).slice(0, 3).map((list) => <button key={list.id} onClick={() => { setActiveListId(list.id); setTab('lists') }}><span>{list.name}</span><small>{list.movieIds.length}</small></button>)}</div></section>}
-      {movies.length === 0 && (discovering ? <DiscoverySkeleton /> : discovery.length ? discovery.map((genre) => <section className="peek-section" key={genre.id}><SectionHeading icon={<Film />} title={genre.name} /><PosterRail movies={genre.movies} onSelect={setSelected} /></section>) : discoveryError ? <p className="discovery-error" role="status">{discoveryError}</p> : null)}
+      {discovering ? <DiscoverySkeleton /> : discovery.length ? discovery.map((genre) => <section className="peek-section" key={genre.id}><SectionHeading title={genre.name} /><PosterRail movies={genre.movies} onSelect={setSelected} /></section>) : discoveryError ? <p className="discovery-error" role="status">{discoveryError}</p> : null}
     </> : tab === 'lists' ? <section className="content-section">
       {activeList ? <><div className="list-detail-heading"><button className="back-button" onClick={() => setActiveListId(null)}>‹ All lists</button><button className="icon-button list-edit-button" onClick={() => openListEditor(activeList)} aria-label={`Edit ${activeList.name}`}><Pencil size={17} /></button></div>{listMovies.length ? <div className="movie-grid">{listMovies.map((movie) => <div className="list-movie-cell" key={movie.id}><MovieCard movie={movie} onClick={() => setSelected(movie)} /><button className="list-remove-button" onClick={() => removeFromList(movie.id)} aria-label={`Remove ${movie.title} from ${activeList.name}`}><X size={14} /></button></div>)}</div> : <EmptyState />}</> :
         <><div className="lists-toolbar"><span /><button className="create-list-button icon-only-button" onClick={() => openListEditor()} aria-label="Create list"><Plus size={20} /></button></div>{lists.length ? <div className="list-grid">{lists.map((list) => <article className="list-card" key={list.id}><button className="list-card-open" onClick={() => setActiveListId(list.id)}><span className="list-card-art">{list.movieIds.slice(0, 4).map((id) => { const movie = movies.find((item) => item.id === id); return movie ? <Poster key={id} movie={movie} className="list-card-poster" /> : null })}{list.movieIds.length === 0 && <Film size={25} />}</span><strong>{list.name}</strong><small>{list.movieIds.length} {list.movieIds.length === 1 ? 'film' : 'films'}</small></button><button className="list-card-edit icon-button" onClick={() => openListEditor(list)} aria-label={`Edit ${list.name}`}><Pencil size={15} /></button></article>)}</div> : <EmptyState />}</>}
@@ -383,8 +377,8 @@ export function MovieDiary() {
   </main>
 }
 
-function SectionHeading({ icon, title, action }: { icon: React.ReactNode; title: string; action?: () => void }) { return <div className="peek-heading"><h3>{icon}{title}</h3>{action && <button className="section-action" onClick={action} aria-label={`See ${title}`}><ArrowRight size={16} /></button>}</div> }
-function DiscoverySkeleton() { return <div className="discovery-skeletons">{['Drama', 'Comedy', 'Science Fiction'].map((genre) => <section className="peek-section" key={genre}><div className="peek-heading"><h3>{genre}</h3></div><div className="discovery-poster-row">{Array.from({ length: 5 }, (_, index) => <span className="discovery-poster-skeleton" key={index} />)}</div></section>)}</div> }
+function SectionHeading({ title }: { title: string }) { return <div className="peek-heading"><h3><Film />{title}</h3></div> }
+function DiscoverySkeleton() { return <div className="discovery-skeletons">{['Popular', 'Top Rated', `${new Date().getFullYear()} Movies`, 'Action', 'Comedy', 'Drama'].map((genre) => <section className="peek-section" key={genre}><div className="peek-heading"><h3>{genre}</h3></div><div className="discovery-poster-row">{Array.from({ length: 5 }, (_, index) => <span className="discovery-poster-skeleton" key={index} />)}</div></section>)}</div> }
 function EmptyState() { return <div className="empty-state" aria-label="Nothing here yet"><span className="empty-doodle"><Film size={27} /></span></div> }
 function PosterRail({ movies, onSelect }: { movies: (Movie | Result)[]; onSelect: (movie: Movie | Result) => void }) { return <div className="poster-rail">{movies.map((movie) => <button key={movie.id} className="rail-card" onClick={() => onSelect(movie)} aria-label={movie.title}><Poster movie={movie} className="rail-poster" /><span>{movie.title}</span></button>)}</div> }
 function MovieCard({ movie, onClick }: { movie: Movie; onClick: () => void }) { return <button className="movie-card" onClick={onClick} aria-label={`${movie.title}, ${movie.status}`}><div className="poster-wrap"><Poster movie={movie} className="movie-poster" />{movie.favorite && <span className="favorite-badge"><Star size={13} fill="currentColor" /></span>}<span className={`status-badge ${movie.status}`}>{movie.status === 'watched' ? <Check size={11} /> : <Bookmark size={11} />}</span></div><div className="movie-card-copy"><strong>{movie.title}</strong><div className="movie-card-meta"><span>{movie.year}</span>{movie.personalRating > 0 && <span className="personal-rating"><Star size={12} fill="currentColor" />{movie.personalRating}</span>}</div></div></button> }
