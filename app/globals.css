@@ -25,9 +25,10 @@
   --foreground: #f1f3f5;
   --card: color-mix(in srgb, var(--background) 78%, var(--foreground));
   --muted: color-mix(in srgb, var(--foreground) 62%, var(--background));
-  --primary: #00e054;
+  --primary: #40bcf4;
   --accent-orange: #ff8000;
-  --accent-blue: #40bcf4;
+  --accent-blue: #6bcfff;
+  --accent-green: #00e054;
   --border: color-mix(in srgb, var(--foreground) 10%, transparent);
   --radius: 1rem;
 }
@@ -55,7 +56,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .profile-avatar > i { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--background); border-radius: 50%; background: var(--primary); color: var(--background); font-style: normal; }
 .search-wrap { position: relative; z-index: 4; }
 .search-form { display: flex; height: 48px; align-items: center; gap: 10px; padding: 0 8px 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted); transition: border-color .2s, box-shadow .2s; }
-.search-form:focus-within { border-color: rgba(0, 224, 84, .65); box-shadow: 0 0 0 4px rgba(0, 224, 84, .07); }
+.search-form:focus-within { border-color: color-mix(in srgb, var(--primary) 65%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 10%, transparent); }
 .search-form input { width: 100%; min-width: 0; height: 100%; flex: 1; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: 13px; }
 .search-form input::placeholder { color: var(--muted); opacity: .8; }
 .icon-button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; border: 0; background: transparent; color: var(--muted); cursor: pointer; transition: transform .18s ease, color .18s ease, background .18s ease; }
@@ -76,11 +77,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .result-rating { display: inline-flex; align-items: center; gap: 3px; color: var(--primary); font-size: 10px; }
 .already-added { color: var(--primary); }
 .add-result { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 50%; color: var(--primary); font-size: 19px; line-height: 1; }
-.diary-heading { display: flex; align-items: end; justify-content: space-between; padding: 28px 1px 13px; }
 .section-kicker { color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .13em; }
-.diary-heading h2 { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.045em; }
 .heading-sparkle { color: var(--accent-orange); font-size: 17px; }
-.tiny-action { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 12px; color: var(--primary); }
 .peek-section { margin-top: 24px; }
 .peek-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
 .peek-heading h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.02em; }
@@ -121,11 +119,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .movie-card-copy > strong { display: block; overflow: hidden; font-size: 10px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 .movie-card-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 3px; color: var(--muted); font-size: 9px; }
 .personal-rating { display: inline-flex; align-items: center; gap: 3px; color: var(--primary); }
-.empty-state { display: flex; min-height: 185px; flex-direction: column; align-items: center; justify-content: center; padding: 22px; border: 1px dashed var(--border); border-radius: 16px; text-align: center; }
-.empty-doodle { color: var(--primary); font-size: 22px; }
-.empty-state h3 { margin: 7px 0 0; font-size: 14px; font-weight: 600; }
-.empty-state p { margin: 3px 0 12px; color: var(--muted); font-size: 11px; }
-.empty-state > button { min-height: 34px; padding: 0 12px; border-radius: 11px; background: var(--primary); color: var(--background); font-size: 11px; font-weight: 600; }
+.empty-state { display: grid; min-height: 150px; place-items: center; }
+.empty-doodle { color: var(--muted); opacity: .48; }
 .love-note { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 35px 0 4px; padding: 19px 10px; border-top: 1px solid var(--border); color: var(--muted); text-align: center; }
 .footer-stars { display: flex; align-items: center; gap: 5px; color: var(--accent-orange); }
 .love-note p { margin: 0; font-size: 11px; line-height: 1.7; }
@@ -212,7 +207,7 @@ body { font-family: var(--font-sans); font-size: 15px; }
 .app-shell { padding-top: max(12px, env(safe-area-inset-top)); }
 .greeting-row { padding: 1px 0 12px; }
 .greeting-row h1 { font-size: clamp(26px, 8vw, 32px); font-weight: 750; letter-spacing: -.055em; }
-.profile-avatar { border: 2px solid transparent; background: linear-gradient(var(--background), var(--background)) padding-box, conic-gradient(var(--accent-orange), var(--primary), var(--accent-blue), var(--accent-orange)) border-box; }
+.profile-avatar { border: 2px solid transparent; background: linear-gradient(var(--background), var(--background)) padding-box, conic-gradient(var(--accent-orange), var(--accent-green), var(--accent-blue), var(--accent-orange)) border-box; }
 .profile-avatar > i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border: 2px solid var(--background); border-radius: 50%; background: var(--primary); }
 .search-wrap { z-index: 20; }
 .search-form { height: 52px; border-radius: 16px; }
@@ -234,8 +229,6 @@ body { font-family: var(--font-sans); font-size: 15px; }
 .skeleton-copy i { width: 76%; height: 11px; }
 .skeleton-copy i:last-child { width: 34%; height: 8px; }
 .skeleton-rating { width: 32px; height: 10px; }
-.diary-heading { padding: 15px 1px 8px; }
-.diary-heading h2 { font-weight: 750; }
 .section-kicker { font-weight: 700; }
 .peek-section { margin-top: 20px; }
 .peek-heading h3 { font-weight: 700; }
