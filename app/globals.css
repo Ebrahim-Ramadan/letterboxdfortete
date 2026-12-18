@@ -22,11 +22,13 @@
 :root {
   color-scheme: dark;
   --background: #14181c;
-  --card: #1e2329;
   --foreground: #f1f3f5;
-  --muted: #9da5ad;
+  --card: color-mix(in srgb, var(--background) 78%, var(--foreground));
+  --muted: color-mix(in srgb, var(--foreground) 62%, var(--background));
   --primary: #00e054;
-  --border: rgba(241, 243, 245, .1);
+  --accent-orange: #ff8000;
+  --accent-blue: #40bcf4;
+  --border: color-mix(in srgb, var(--foreground) 10%, transparent);
   --radius: 1rem;
 }
 
@@ -47,7 +49,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .greeting-row h1 { margin: 0; font-size: clamp(24px, 8vw, 30px); font-weight: 650; letter-spacing: -.06em; }
 .hello-heart { display: inline-block; margin-left: 5px; color: var(--primary); animation: heart-bob 2.1s ease-in-out infinite; }
 .profile-avatar { position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; overflow: visible; border: 2px solid var(--primary); border-radius: 50%; background: var(--card); color: var(--primary); font-weight: 700; cursor: pointer; }
-.profile-avatar > img, .profile-avatar > span { width: 100%; height: 100%; display: grid; place-items: center; border-radius: inherit; object-fit: cover; }
+.profile-avatar > img, .profile-avatar > span { width: 100%; height: 100%; border-radius: inherit; }
+.profile-avatar > img { display: block; object-fit: cover; object-position: center; }
+.profile-avatar > span { display: grid; place-items: center; }
 .profile-avatar > i { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--background); border-radius: 50%; background: var(--primary); color: var(--background); font-style: normal; }
 .search-wrap { position: relative; z-index: 4; }
 .search-form { display: flex; height: 48px; align-items: center; gap: 10px; padding: 0 8px 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted); transition: border-color .2s, box-shadow .2s; }
@@ -143,11 +147,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .modal-meta svg { color: var(--primary); }
 .modal-overview { display: -webkit-box; overflow: hidden; margin: 11px 0 14px; color: var(--muted); font-size: 11px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .modal-close { position: absolute; z-index: 2; top: 10px; right: 10px; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; background: rgba(20, 24, 28, .88); color: var(--foreground); }
-.movie-actions { display: flex; align-items: center; gap: 10px; }
-.round-action { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid var(--border); border-radius: 15px; background: transparent; color: var(--muted); cursor: pointer; transition: transform .18s cubic-bezier(.2,1.6,.4,1), color .18s ease, background .18s ease, border-color .18s ease; }
-.round-action.selected { border-color: var(--primary); background: rgba(0, 224, 84, .12); color: var(--primary); animation: heart-pop .32s ease; }
-.heart-action.selected { background: rgba(0, 224, 84, .18); }
-.action-hint { margin-left: auto; color: var(--muted); font-size: 9px; }
+.movie-actions { display: flex; width: 100%; align-items: stretch; justify-content: space-between; gap: 8px; padding: 9px 8px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.letterboxd-action { position: relative; display: flex; min-width: 0; min-height: 65px; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 4px 2px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; transition: color .18s ease, background .18s ease, transform .18s ease; }
+.letterboxd-action > span:last-child { font-size: 10px; line-height: 1.25; }
+.letterboxd-action:active { transform: scale(.94); }
+.watch-action.selected { color: var(--accent-blue); }
+.like-action.selected { color: var(--accent-orange); }
+.watchlist-action.selected { color: var(--primary); }
+.watchlist-icon { position: relative; display: grid; place-items: center; }
+.watchlist-icon > svg:last-child { position: absolute; right: -6px; bottom: -2px; display: grid; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); color: var(--background); }
+.letterboxd-action.selected .watchlist-icon > svg:last-child { background: var(--primary); color: var(--background); }
+.letterboxd-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .rating-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 12px 0 2px; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; }
 .star-picker { display: flex; gap: 3px; }
 .star-picker button { padding: 3px 1px; border: 0; background: transparent; color: var(--muted); opacity: .55; cursor: pointer; transition: transform .16s ease, color .16s ease; }
