@@ -124,8 +124,8 @@ export function AvatarCropper({ src, onCancel, onSave }: AvatarCropperProps) {
     <div className="modal-backdrop cropper-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
       <section className="avatar-cropper" role="dialog" aria-modal="true" aria-labelledby="crop-title">
         <button className="modal-close icon-button" onClick={onCancel} aria-label="Cancel crop"><X size={18} /></button>
-        <span className="section-kicker">MAKE IT HER OWN</span>
-        <h2 id="crop-title">crop her picture</h2>
+        <span className="section-kicker">MAKE IT YOURS</span>
+        <h2 id="crop-title">crop your picture</h2>
         <p className="crop-instructions">Drag or use arrow keys to reposition, then zoom until it feels right.</p>
         <div
           ref={frameRef}
