@@ -22,7 +22,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const director = Array.isArray(details.credits?.crew)
       ? details.credits.crew.find((person: { job?: string }) => person.job === 'Director')?.name
       : undefined
-    return NextResponse.json({ director: typeof director === 'string' ? director.slice(0, 120) : '' }, {
+    return NextResponse.json({
+      director: typeof director === 'string' ? director.slice(0, 120) : '',
+      poster: typeof details.poster_path === 'string' ? details.poster_path : null,
+      backdrop: typeof details.backdrop_path === 'string' ? details.backdrop_path : null,
+    }, {
       headers: { 'Cache-Control': 'private, max-age=3600' },
     })
   } catch {

@@ -15,7 +15,7 @@ type Movie = {
   overview: string
   releaseDate: string
   director?: string
-  status: 'watchlist' | 'watched'
+  status: 'watchlist' | 'watched' | 'none'
   personalRating: number
   watchedAt?: string
   favorite: boolean
@@ -70,7 +70,7 @@ export function MovieDiary() {
       const storedMovies = localStorage.getItem(STORE_KEY)
       if (storedMovies) {
         const parsed: unknown = JSON.parse(storedMovies)
-        if (Array.isArray(parsed)) setMovies(parsed.filter((item): item is Movie => item && typeof item.id === 'number' && typeof item.title === 'string' && (item.status === 'watched' || item.status === 'watchlist')))
+        if (Array.isArray(parsed)) setMovies(parsed.filter((item): item is Movie => item && typeof item.id === 'number' && typeof item.title === 'string' && (item.status === 'watched' || item.status === 'watchlist' || item.status === 'none')))
       }
       const storedProfile = localStorage.getItem(PROFILE_KEY)
       if (storedProfile) {
@@ -207,7 +207,24 @@ export function MovieDiary() {
       return [{ ...movie, status, personalRating: 0, favorite: false, ...(watchedAt ? { watchedAt } : {}) }, ...current]
     })
     setSelected((current) => current?.id === movie.id ? { ...current, status, watchedAt } as Movie : current)
-    showToast(status === 'watched' ? 'Added to your films' : 'Saved for later')
+    showToast(status === 'watched' ? 'Added to your films' : status === 'watchlist' ? 'Saved for later' : 'Removed from your films')
+  }
+  function toggleWatched(movie: Movie | Result) {
+    const saved = movies.find((item) => item.id === movie.id)
+    if (saved?.status === 'watched') {
+      const retain = saved.favorite || lists.some((list) => list.movieIds.includes(movie.id))
+      if (retain) {
+        const updated = { ...saved, status: 'none' as const, watchedAt: undefined, personalRating: 0 }
+        setMovies((current) => current.map((item) => item.id === movie.id ? updated : item))
+        setSelected(updated)
+      } else {
+        setMovies((current) => current.filter((item) => item.id !== movie.id))
+        setSelected(movie)
+      }
+      showToast('Removed from Films')
+      return
+    }
+    saveMovie(movie, 'watched')
   }
   function toggleLike(movie: Movie | Result) {
     const existing = movies.find((item) => item.id === movie.id)
@@ -334,7 +351,7 @@ export function MovieDiary() {
     <div className="diary-heading"><div><h2>{tabTitle[tab]}</h2></div><button className="icon-button tiny-action" onClick={installApp} aria-label="Install Letterboxd"><Clapperboard size={18} /></button></div>
 
     {tab === 'home' ? <>
-      {activity.length > 0 && <section className="peek-section"><SectionHeading icon={<Clock3 />} title="Recently added" action={() => setTab('films')} /><div className="activity-strip">{activity.slice(0, 3).map((movie) => <button className="activity-tile" key={movie.id} onClick={() => setSelected(movie)}><Poster movie={movie} className="tile-poster" /><span><strong>{movie.status === 'watched' ? 'Watched' : 'Saved for later'}</strong><small>{movie.title}</small></span></button>)}</div></section>}
+      {activity.length > 0 && <section className="peek-section"><SectionHeading icon={<Clock3 />} title="Recently added" action={() => setTab('films')} /><PosterRail movies={activity.slice(0, 10)} onSelect={setSelected} /></section>}
       {watched.length > 0 && <section className="peek-section"><SectionHeading icon={<Film />} title="Watched" action={() => setTab('films')} /><PosterRail movies={watched.slice(0, 10)} onSelect={setSelected} /></section>}
       {watchlist.length > 0 && <section className="peek-section"><SectionHeading icon={<Bookmark />} title="Later" action={() => setTab('watchlist')} /><PosterRail movies={watchlist.slice(0, 10)} onSelect={setSelected} /></section>}
       {likes.length > 0 && <section className="peek-section"><SectionHeading icon={<Star />} title="Favorites" action={() => setTab('films')} /><PosterRail movies={likes.slice(0, 4)} onSelect={setSelected} /></section>}
@@ -352,8 +369,8 @@ export function MovieDiary() {
 
     </div>
 
-    {selected && <MovieModal movie={selected} movies={movies} lists={lists} onClose={() => setSelected(null)} onSave={saveMovie} onRate={rateMovie} onLike={toggleLike} onAddToList={(movie) => setPickerMovie(movie)} showToast={showToast} />}
-    {editProfile && !cropSource && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setEditProfile(false)}><section className="profile-modal sheet" role="dialog" aria-modal="true" aria-labelledby="profile-title"><SheetHandle onDismiss={() => setEditProfile(false)} /><button className="modal-close icon-button" onClick={() => setEditProfile(false)} aria-label="Close"><X size={18} /></button><div className="profile-modal-top"><div className="profile-avatar-frame"><div className="profile-avatar large">{draftProfile.avatar ? <img src={draftProfile.avatar} alt="Profile preview" /> : <span>{draftProfile.name.slice(0, 1).toUpperCase() || 'T'}</span>}</div><button className="avatar-edit-icon" onClick={() => avatarInput.current?.click()} aria-label="Change profile picture"><Pencil size={13} /></button></div><input ref={avatarInput} type="file" accept="image/*" hidden onChange={chooseAvatar} /></div><h2 id="profile-title">your profile</h2><label className="profile-label">name<input value={draftProfile.name} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, name: event.target.value })} /></label><label className="profile-label">username<input value={draftProfile.username} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, username: event.target.value })} /></label><div className="profile-actions">    <button className="save-button icon-button" onClick={saveProfile} aria-label="Save profile"><Check size={17} /></button></div></section></div>}
+    {selected && <MovieModal key={selected.id} movie={selected} movies={movies} lists={lists} onClose={() => setSelected(null)} onSave={saveMovie} onToggleWatched={toggleWatched} onRate={rateMovie} onLike={toggleLike} onAddToList={(movie) => setPickerMovie(movie)} showToast={showToast} />}
+    {editProfile && !cropSource && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setEditProfile(false)}><section className="profile-modal sheet" role="dialog" aria-modal="true" aria-labelledby="profile-title"><SheetHandle onDismiss={() => setEditProfile(false)} /><button className="modal-close icon-button" onClick={() => setEditProfile(false)} aria-label="Close"><X size={18} /></button><div className="profile-modal-top"><div className="profile-avatar-frame"><div className="profile-avatar large">{draftProfile.avatar ? <img src={draftProfile.avatar} alt="Profile preview" /> : <span>{draftProfile.name.slice(0, 1).toUpperCase() || 'T'}</span>}</div><button className="avatar-edit-icon" onClick={() => avatarInput.current?.click()} aria-label="Change profile picture"><Pencil size={13} /></button></div><input ref={avatarInput} type="file" accept="image/*" hidden onChange={chooseAvatar} /></div><h2 id="profile-title">your little corner</h2><label className="profile-label">name<input value={draftProfile.name} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, name: event.target.value })} /></label><label className="profile-label">username<input value={draftProfile.username} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, username: event.target.value })} /></label><div className="profile-actions">    <button className="save-button icon-button" onClick={saveProfile} aria-label="Save profile"><Check size={17} /></button></div></section></div>}
     {cropSource && <AvatarCropper src={cropSource} onCancel={() => setCropSource(null)} onSave={(avatar) => { setDraftProfile((current) => ({ ...current, avatar })); setCropSource(null) }} />}
     {pickerMovie && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPickerMovie(null)}><section className="list-picker-modal sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title"><SheetHandle onDismiss={() => setPickerMovie(null)} /><button className="modal-close icon-button" onClick={() => setPickerMovie(null)} aria-label="Close"><X size={18} /></button><h2 id="picker-title">Lists</h2><p className="picker-movie-title">{pickerMovie.title}</p>{lists.length ? <div className="list-picker-options">{lists.map((list) => { const inList = list.movieIds.includes(pickerMovie.id); return <button key={list.id} onClick={() => toggleMovieInList(list.id)}><span>{list.name}</span><small>{list.movieIds.length}</small>{inList ? <Check size={18} /> : <Plus size={17} />}</button> })}</div> : <p className="picker-empty">No lists yet</p>}<button className="create-list-button picker-create icon-only-button" aria-label="Create list" onClick={() => openListEditor()}><Plus size={20} /></button></section></div>}
     {listEditor !== undefined && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setListEditor(undefined)}><form className="list-editor-modal sheet" role="dialog" aria-modal="true" aria-labelledby="list-editor-title" onSubmit={saveList}><SheetHandle onDismiss={() => setListEditor(undefined)} /><button className="modal-close icon-button" type="button" onClick={() => setListEditor(undefined)} aria-label="Close"><X size={18} /></button><h2 id="list-editor-title">{listEditor ? 'Edit list' : 'New list'}</h2><label className="profile-label">list name<input autoFocus value={listName} maxLength={40} onChange={(event) => setListName(event.target.value)} placeholder="e.g. cozy Sunday movies" /></label><div className="profile-actions">{listEditor && <button type="button" className="delete-list-button" onClick={() => deleteList(listEditor.id)} aria-label="Delete list"><Trash2 size={17} /></button>}<button className="save-button icon-button" type="submit" aria-label="Save list"><Check size={17} /></button></div></form></div>}
@@ -368,29 +385,36 @@ function PosterRail({ movies, onSelect }: { movies: (Movie | Result)[]; onSelect
 function MovieCard({ movie, onClick }: { movie: Movie; onClick: () => void }) { return <button className="movie-card" onClick={onClick} aria-label={`${movie.title}, ${movie.status}`}><div className="poster-wrap"><Poster movie={movie} className="movie-poster" />{movie.favorite && <span className="favorite-badge"><Star size={13} fill="currentColor" /></span>}<span className={`status-badge ${movie.status}`}>{movie.status === 'watched' ? <Check size={11} /> : <Bookmark size={11} />}</span></div><div className="movie-card-copy"><strong>{movie.title}</strong><div className="movie-card-meta"><span>{movie.year}</span>{movie.personalRating > 0 && <span className="personal-rating"><Star size={12} fill="currentColor" />{movie.personalRating}</span>}</div></div></button> }
 function Poster({ movie, className }: { movie: Pick<Result, 'title' | 'poster'>; className: string }) { const source = img(movie.poster); return source ? <img className={className} src={source} alt={`${movie.title} poster`} loading="lazy" /> : <div className={`${className} poster-fallback`} aria-label={`No poster for ${movie.title}`}><Film size={23} /><span>{movie.title}</span></div> }
 
-function MovieModal({ movie, movies, lists, onClose, onSave, onRate, onLike, onAddToList, showToast }: { movie: Movie | Result; movies: Movie[]; lists: FilmList[]; onClose: () => void; onSave: (movie: Movie | Result, status: Movie['status']) => void; onRate: (movie: Movie | Result, rating: number) => void; onLike: (movie: Movie | Result) => void; onAddToList: (movie: Movie | Result) => void; showToast: (message: string) => void }) {
+function MovieModal({ movie, movies, lists, onClose, onSave, onToggleWatched, onRate, onLike, onAddToList, showToast }: { movie: Movie | Result; movies: Movie[]; lists: FilmList[]; onClose: () => void; onSave: (movie: Movie | Result, status: Movie['status']) => void; onToggleWatched: (movie: Movie | Result) => void; onRate: (movie: Movie | Result, rating: number) => void; onLike: (movie: Movie | Result) => void; onAddToList: (movie: Movie | Result) => void; showToast: (message: string) => void }) {
   const saved = movies.find((item) => item.id === movie.id)
   const movieLists = lists.filter((list) => list.movieIds.includes(movie.id))
   const listLabel = movieLists.length ? movieLists.map((list) => list.name).join(', ') : 'Add to list'
   const [previewRating, setPreviewRating] = useState<number | null>(null)
-  const [director, setDirector] = useState(movie.director ?? '')
+  const [details, setDetails] = useState({ director: movie.director ?? '', poster: movie.poster, backdrop: movie.backdrop })
   const activePointerRef = useRef<number | null>(null)
   const previewRatingRef = useRef<number | null>(null)
   const suppressClickRef = useRef(false)
   const currentRating = previewRating ?? saved?.personalRating ?? 0
 
   useEffect(() => {
-    if (movie.director) { setDirector(movie.director); return }
+    if (movie.director && movie.backdrop) {
+      setDetails({ director: movie.director, poster: movie.poster, backdrop: movie.backdrop })
+      return
+    }
     const controller = new AbortController()
     fetch(`/api/movies/${movie.id}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Director details unavailable')
         return response.json()
       })
-      .then((data: { director?: string }) => setDirector(data.director ?? ''))
+      .then((data: { director?: string; poster?: string | null; backdrop?: string | null }) => setDetails((current) => ({
+        director: current.director || data.director || '',
+        poster: current.poster ?? data.poster ?? null,
+        backdrop: current.backdrop ?? data.backdrop ?? null,
+      })))
       .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) showToast('Director details are unavailable right now') })
     return () => controller.abort()
-  }, [movie.id, movie.director, showToast])
+  }, [movie.id, movie.director, movie.poster, movie.backdrop, showToast])
 
   function getRatingAtPoint(clientX: number) {
     const picker = document.querySelector<HTMLElement>('.star-picker')
@@ -430,5 +454,5 @@ function MovieModal({ movie, movies, lists, onClose, onSave, onRate, onLike, onA
     setRatingPreview(null)
   }
 
-  return <div className="modal-backdrop movie-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="movie-modal sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title"><SheetHandle onDismiss={onClose} /><button className="modal-close icon-button" onClick={onClose} aria-label="Close movie"><X size={18} /></button><div className="modal-art"><Poster movie={{ ...movie, poster: movie.backdrop || movie.poster }} className="modal-poster-image" /></div><div className="modal-content"><div className="modal-identification"><Poster movie={movie} className="modal-side-poster" /><div className="modal-title-block"><h2 id="modal-title">{movie.title}</h2><div className="modal-meta">{movie.year || 'Year unknown'} <span>·</span><Star size={13} fill="currentColor" /> {movie.rating.toFixed(1)}{director && <><span>·</span><span className="director-name">Dir. {director}</span></>}</div></div><a className="watch-now-link" href={`https://www.themoviedb.org/movie/${movie.id}/watch`} target="_blank" rel="noreferrer" aria-label="Find legal streaming options"><Play size={19} fill="currentColor" /></a></div><p className="modal-overview">{movie.overview || 'No synopsis available.'}</p><div className="movie-actions" aria-label="Movie actions"><button className={`letterboxd-action watch-action ${saved?.status === 'watched' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watched')} aria-pressed={saved?.status === 'watched'} aria-label="Mark as watched"><Check size={25} strokeWidth={1.9} /><span>Watched</span></button><button className={`letterboxd-action like-action ${saved?.favorite ? 'selected' : ''}`} onClick={() => onLike(movie)} aria-pressed={Boolean(saved?.favorite)} aria-label="Toggle favorite"><ThumbsUp size={25} strokeWidth={1.9} fill={saved?.favorite ? 'currentColor' : 'none'} /><span>Like</span></button><button className={`letterboxd-action watchlist-action ${saved?.status === 'watchlist' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watchlist')} aria-pressed={saved?.status === 'watchlist'} aria-label="Save to later"><span className="watchlist-icon"><CircleCheck size={25} strokeWidth={1.9} /><Plus size={12} strokeWidth={2.4} /></span><span>Later</span></button><button className="letterboxd-action list-action" onClick={() => onAddToList(movie)} aria-label={movieLists.length ? `Lists: ${listLabel}` : 'Add to list'}><ListPlus size={25} strokeWidth={1.9} /><span className="list-action-label">{movieLists.length ? listLabel : null}</span></button></div><div className="rating-box"><div className="star-picker" role="group" aria-label={`Your rating: ${currentRating} out of five stars`} onPointerDown={handleRatingPointerDown} onPointerMove={handleRatingPointerMove} onPointerUp={(event) => finishRatingGesture(event, true)} onPointerCancel={(event) => finishRatingGesture(event, false)}>{[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" data-rating={star} aria-label={`${star} stars`} aria-pressed={star === currentRating} className={star <= currentRating ? 'rated' : ''} onClick={() => { if (suppressClickRef.current) { suppressClickRef.current = false; return }; onRate(movie, star) }}><Star size={25} fill="currentColor" /></button>)}</div></div></div></section></div>
+  return <div className="modal-backdrop movie-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="movie-modal sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title"><SheetHandle onDismiss={onClose} /><button className="modal-close icon-button" onClick={onClose} aria-label="Close movie"><X size={18} /></button><div className="modal-art"><Poster movie={{ ...movie, poster: details.backdrop || details.poster || movie.poster }} className="modal-poster-image" /></div><div className="modal-content"><div className="modal-identification"><Poster movie={{ ...movie, poster: details.poster || movie.poster }} className="modal-side-poster" /><div className="modal-title-block"><h2 id="modal-title">{movie.title}</h2><div className="modal-meta">{movie.year || 'Year unknown'} <span>·</span><Star size={13} fill="currentColor" /> {movie.rating.toFixed(1)}{details.director && <><span>·</span><span className="director-name">Dir. {details.director}</span></>}</div></div><a className="watch-now-link" href={`https://www.themoviedb.org/movie/${movie.id}/watch`} target="_blank" rel="noreferrer" aria-label="Find legal streaming options"><Play size={19} fill="currentColor" /></a></div><p className="modal-overview">{movie.overview || 'No synopsis available.'}</p><div className="movie-actions" aria-label="Movie actions"><button className={`letterboxd-action watch-action ${saved?.status === 'watched' ? 'selected' : ''}`} onClick={() => onToggleWatched(movie)} aria-pressed={saved?.status === 'watched'} aria-label={saved?.status === 'watched' ? 'Unmark as watched' : 'Mark as watched'}><Check size={25} strokeWidth={1.9} /><span>Watched</span></button><button className={`letterboxd-action like-action ${saved?.favorite ? 'selected' : ''}`} onClick={() => onLike(movie)} aria-pressed={Boolean(saved?.favorite)} aria-label="Toggle favorite"><ThumbsUp size={25} strokeWidth={1.9} fill={saved?.favorite ? 'currentColor' : 'none'} /><span>Like</span></button><button className={`letterboxd-action watchlist-action ${saved?.status === 'watchlist' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watchlist')} aria-pressed={saved?.status === 'watchlist'} aria-label="Save to later"><span className="watchlist-icon"><CircleCheck size={25} strokeWidth={1.9} /><Plus size={12} strokeWidth={2.4} /></span><span>Later</span></button><button className="letterboxd-action list-action" onClick={() => onAddToList(movie)} aria-label={movieLists.length ? `Lists: ${listLabel}` : 'Add to list'}><ListPlus size={25} strokeWidth={1.9} /><span className="list-action-label">{movieLists.length ? listLabel : null}</span></button></div><div className="rating-box"><div className="star-picker" role="group" aria-label={`Your rating: ${currentRating} out of five stars`} onPointerDown={handleRatingPointerDown} onPointerMove={handleRatingPointerMove} onPointerUp={(event) => finishRatingGesture(event, true)} onPointerCancel={(event) => finishRatingGesture(event, false)}>{[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" data-rating={star} aria-label={`${star} stars`} aria-pressed={star === currentRating} className={star <= currentRating ? 'rated' : ''} onClick={() => { if (suppressClickRef.current) { suppressClickRef.current = false; return }; onRate(movie, star) }}><Star size={25} fill="currentColor" /></button>)}</div></div></div></section></div>
 }
