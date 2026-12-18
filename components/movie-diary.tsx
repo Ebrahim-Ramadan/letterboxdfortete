@@ -214,7 +214,6 @@ export function MovieDiary() {
     <div className="diary-heading"><div><span className="section-kicker">{tab === 'home' ? 'A SOFT PLACE TO LAND' : 'YOUR MOVIE CORNER'}</span><h2>{tabTitle[tab]} <Heart className="heading-sparkle" size={14} fill="currentColor" /></h2></div><button className="icon-button tiny-action" onClick={installApp} aria-label="Install diary"><Clapperboard size={17} /></button></div>
 
     {tab === 'home' ? <>
-      <section className="home-note"><span className="note-emoji"><Clapperboard size={21} /></span><p>currently starring: <strong>{profile.username}</strong><br /><span>professional movie feeler & certified popcorn critic</span></p></section>
       <section className="peek-section"><SectionHeading icon={<Clock3 />} title="little moments" action={() => setTab('activity')} actionText="all" />{activity.length ? <div className="activity-strip">{activity.slice(0, 3).map((movie) => <button className="activity-tile" key={movie.id} onClick={() => setSelected(movie)}><Poster movie={movie} className="tile-poster" /><span><strong>{movie.status === 'watched' ? 'watched' : 'saving for later'}</strong><small>{movie.title}</small></span></button>)}</div> : <EmptyLine text="your cinematic lore starts with one search" />}</section>
       <section className="peek-section"><SectionHeading icon={<Film />} title="the watched era" action={() => setTab('films')} actionText="all" />{watched.length ? <PosterRail movies={watched.slice(0, 8)} onSelect={setSelected} /> : <EmptyLine text="films you watched will live here" />}</section>
       <section className="peek-section"><SectionHeading icon={<Bookmark />} title="for a future movie night" action={() => setTab('watchlist')} actionText="all" />{watchlist.length ? <PosterRail movies={watchlist.slice(0, 8)} onSelect={setSelected} /> : <EmptyLine text="a tiny list of movies for later" />}</section>
@@ -239,5 +238,46 @@ function MovieCard({ movie, onClick }: { movie: Movie; onClick: () => void }) { 
 function Poster({ movie, className }: { movie: Pick<Result, 'title' | 'poster'>; className: string }) { const source = img(movie.poster); return source ? <img className={className} src={source} alt={`${movie.title} poster`} loading="lazy" /> : <div className={`${className} poster-fallback`} aria-label={`No poster for ${movie.title}`}><Film size={23} /><span>{movie.title}</span></div> }
 function MovieModal({ movie, movies, onClose, onSave, onRate, onLike, onRemove }: { movie: Movie | Result; movies: Movie[]; onClose: () => void; onSave: (movie: Movie | Result, status: Movie['status']) => void; onRate: (movie: Movie | Result, rating: number) => void; onLike: (movie: Movie | Result) => void; onRemove: (id: number) => void }) {
   const saved = movies.find((item) => item.id === movie.id)
-  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="movie-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close icon-button" onClick={onClose} aria-label="Close movie"><X size={18} /></button><div className="modal-art"><Poster movie={movie} className="modal-poster-image" /></div><div className="modal-content"><span className="section-kicker">A LITTLE MOVIE MOMENT</span><h2 id="modal-title">{movie.title}</h2><div className="modal-meta">{movie.year || 'year unknown'} <span>·</span><Star size={13} fill="currentColor" /> {movie.rating.toFixed(1)} TMDB</div><p className="modal-overview">{movie.overview || 'No synopsis, just vibes.'}</p><div className="movie-actions" aria-label="Movie actions"><button className={`letterboxd-action watch-action ${saved?.status === 'watched' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watched')} aria-pressed={saved?.status === 'watched'}><Eye size={23} strokeWidth={1.6} /><span>Watch</span></button><button className={`letterboxd-action like-action ${saved?.favorite ? 'selected' : ''}`} onClick={() => onLike(movie)} aria-pressed={Boolean(saved?.favorite)}><Heart size={23} strokeWidth={1.6} fill={saved?.favorite ? 'currentColor' : 'none'} /><span>Like</span></button><button className={`letterboxd-action watchlist-action ${saved?.status === 'watchlist' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watchlist')} aria-pressed={saved?.status === 'watchlist'}><span className="watchlist-icon"><CircleCheck size={23} strokeWidth={1.6} /><Plus size={12} strokeWidth={2.4} /></span><span>Watchlist</span></button></div><div className="rating-box"><span>rate this little masterpiece</span><div className="star-picker" role="group" aria-label={`Your rating: ${saved?.personalRating ?? 0} out of five stars`}>{[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" aria-label={`${star} stars`} aria-pressed={star === saved?.personalRating} className={star <= (saved?.personalRating ?? 0) ? 'rated' : ''} onClick={() => onRate(movie, star)}><Star size={23} fill="currentColor" /></button>)}</div></div>{saved && <button className="remove-action" onClick={() => onRemove(movie.id)}><X size={13} /> remove from diary</button>}</div></section></div>
+  const [previewRating, setPreviewRating] = useState<number | null>(null)
+  const activePointerRef = useRef<number | null>(null)
+  const previewRatingRef = useRef<number | null>(null)
+  const currentRating = previewRating ?? saved?.personalRating ?? 0
+
+  function getRatingAtPoint(clientX: number, clientY: number) {
+    const button = document.elementFromPoint(clientX, clientY)?.closest<HTMLButtonElement>('.star-picker [data-rating]')
+    const rating = Number(button?.dataset.rating)
+    return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null
+  }
+
+  function setRatingPreview(rating: number | null) {
+    previewRatingRef.current = rating
+    setPreviewRating(rating)
+  }
+
+  function handleRatingPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    const rating = getRatingAtPoint(event.clientX, event.clientY)
+    if (!rating) return
+    activePointerRef.current = event.pointerId
+    setRatingPreview(rating)
+    event.currentTarget.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+
+  function handleRatingPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (activePointerRef.current !== event.pointerId) return
+    const rating = getRatingAtPoint(event.clientX, event.clientY)
+    if (rating) setRatingPreview(rating)
+  }
+
+  function finishRatingGesture(event: React.PointerEvent<HTMLDivElement>, commit: boolean) {
+    if (activePointerRef.current !== event.pointerId) return
+    const rating = getRatingAtPoint(event.clientX, event.clientY) ?? previewRatingRef.current
+    activePointerRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+    if (commit && rating) onRate(movie, rating)
+    setRatingPreview(null)
+  }
+
+  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="movie-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close icon-button" onClick={onClose} aria-label="Close movie"><X size={18} /></button><div className="modal-art"><Poster movie={movie} className="modal-poster-image" /></div><div className="modal-content"><span className="section-kicker">A LITTLE MOVIE MOMENT</span><h2 id="modal-title">{movie.title}</h2><div className="modal-meta">{movie.year || 'year unknown'} <span>·</span><Star size={13} fill="currentColor" /> {movie.rating.toFixed(1)} TMDB</div><p className="modal-overview">{movie.overview || 'No synopsis, just vibes.'}</p><div className="movie-actions" aria-label="Movie actions"><button className={`letterboxd-action watch-action ${saved?.status === 'watched' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watched')} aria-pressed={saved?.status === 'watched'}><Eye size={23} strokeWidth={1.6} /><span>Watch</span></button><button className={`letterboxd-action like-action ${saved?.favorite ? 'selected' : ''}`} onClick={() => onLike(movie)} aria-pressed={Boolean(saved?.favorite)}><Heart size={23} strokeWidth={1.6} fill={saved?.favorite ? 'currentColor' : 'none'} /><span>Like</span></button><button className={`letterboxd-action watchlist-action ${saved?.status === 'watchlist' ? 'selected' : ''}`} onClick={() => onSave(movie, 'watchlist')} aria-pressed={saved?.status === 'watchlist'}><span className="watchlist-icon"><CircleCheck size={23} strokeWidth={1.6} /><Plus size={12} strokeWidth={2.4} /></span><span>Watchlist</span></button></div><div className="rating-box"><span>rate this little masterpiece</span><div className="star-picker" role="group" aria-label={`Your rating: ${currentRating} out of five stars`} onPointerDown={handleRatingPointerDown} onPointerMove={handleRatingPointerMove} onPointerUp={(event) => finishRatingGesture(event, true)} onPointerCancel={(event) => finishRatingGesture(event, false)}>{[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" data-rating={star} aria-label={`${star} stars`} aria-pressed={star === currentRating} className={star <= currentRating ? 'rated' : ''} onClick={() => onRate(movie, star)}><Star size={23} fill="currentColor" /></button>)}</div></div>{saved && <button className="remove-action" onClick={() => onRemove(movie.id)}><X size={13} /> remove from diary</button>}</div></section></div>
 }

@@ -81,11 +81,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .diary-heading h2 { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.045em; }
 .heading-sparkle { color: var(--accent-orange); font-size: 17px; }
 .tiny-action { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 12px; color: var(--primary); }
-.home-note { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
-.note-emoji { flex: none; color: var(--primary); font-size: 22px; }
-.home-note p { margin: 0; font-size: 11px; line-height: 1.55; }
-.home-note p strong { color: var(--primary); }
-.home-note p span { color: var(--muted); font-size: 10px; }
 .peek-section { margin-top: 24px; }
 .peek-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
 .peek-heading h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.02em; }
@@ -164,10 +159,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .letterboxd-action.selected .watchlist-icon > svg:last-child { background: var(--primary); color: var(--background); }
 .letterboxd-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .rating-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 12px 0 2px; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; }
-.star-picker { display: flex; gap: 3px; }
-.star-picker button { padding: 3px 1px; border: 0; background: transparent; color: var(--muted); opacity: .55; cursor: pointer; transition: transform .16s ease, color .16s ease; }
+.star-picker { display: flex; gap: 3px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.star-picker button { padding: 3px 1px; border: 0; background: transparent; color: var(--muted); opacity: .55; cursor: pointer; transition: transform .12s cubic-bezier(.2,.8,.2,1), color .08s linear, opacity .08s linear; }
 .star-picker button.rated, .star-picker button:hover { color: var(--primary); opacity: 1; }
 .star-picker button:active { transform: scale(1.3) rotate(-8deg); }
+.star-picker button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .remove-action { display: flex; align-items: center; gap: 4px; margin: 13px auto 0; padding: 5px; border: 0; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
 .profile-modal { padding: 25px 20px 20px; }
 .profile-modal-top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
