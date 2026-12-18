@@ -25,9 +25,9 @@
   --foreground: #f1f3f5;
   --card: color-mix(in srgb, var(--background) 78%, var(--foreground));
   --muted: color-mix(in srgb, var(--foreground) 62%, var(--background));
-  --primary: #40bcf4;
+  --primary: #00e054;
   --accent-orange: #ff8000;
-  --accent-blue: #6bcfff;
+  --accent-blue: #40bcf4;
   --accent-green: #00e054;
   --border: color-mix(in srgb, var(--foreground) 10%, transparent);
   --radius: 1rem;
@@ -99,6 +99,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .rail-poster { display: block; width: 79px; height: 112px; border-radius: 8px; object-fit: cover; }
 .rail-card > span { display: block; overflow: hidden; margin-top: 5px; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .content-section { padding-top: 3px; animation: float-in .22s ease-out both; }
+.search-wrap + .content-section { padding-top: 12px; }
 .section-caption { margin: 0 0 14px; color: var(--muted); font-size: 11px; }
 .activity-list { overflow: hidden; border-radius: 14px; background: var(--card); }
 .activity-item { width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px; border: 0; border-bottom: 1px solid var(--border); background: transparent; text-align: left; cursor: pointer; }
@@ -231,6 +232,7 @@ body { font-family: var(--font-sans); font-size: 15px; }
 .skeleton-rating { width: 32px; height: 10px; }
 .section-kicker { font-weight: 700; }
 .peek-section { margin-top: 20px; }
+.search-wrap + .peek-section { margin-top: 12px; }
 .peek-heading h3 { font-weight: 700; }
 .movie-card-copy > strong { font-weight: 650; }
 .love-note { margin-top: 25px; }
