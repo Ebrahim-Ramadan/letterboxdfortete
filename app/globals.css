@@ -43,7 +43,7 @@ a { color: inherit; text-decoration: none; }
 ::selection { background: var(--primary); color: var(--background); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
-.app-shell { width: min(100% - 36px, 560px); min-height: 100vh; margin-inline: auto; padding: max(18px, env(safe-area-inset-top)) 0 calc(94px + env(safe-area-inset-bottom)); }
+.app-shell { width: min(100% - 36px, 560px); min-height: 100vh; min-height: 100dvh; margin-inline: auto; padding: max(18px, env(safe-area-inset-top)) 0 calc(94px + env(safe-area-inset-bottom)); }
 .loading-mark { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--primary); }
 .greeting-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 19px; }
 .tiny-note { margin: 0 0 2px; color: var(--muted); font-size: 11px; letter-spacing: .03em; }
@@ -286,14 +286,15 @@ body { font-family: var(--font-sans); font-size: 15px; }
 .delete-list-button { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; border: 0; background: transparent; color: #ff6b6b; font-size: 13px; font-weight: 650; }
 .lists-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .lists-toolbar .section-caption { margin: 0; }
-.list-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.list-card { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
-.list-card-open { display: flex; width: 100%; min-width: 0; flex-direction: column; padding: 8px; border: 0; background: transparent; text-align: left; }
-.list-card-art { display: grid; width: 100%; aspect-ratio: 1.45; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; place-items: center; gap: 2px; border-radius: 9px; background: var(--background); color: var(--muted); }
+.list-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.list-card { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--card); transition: border-color .2s ease, transform .2s ease; }
+.list-card:active { transform: scale(.985); }
+.list-card-open { display: flex; width: 100%; min-width: 0; min-height: 82px; align-items: center; gap: 12px; padding: 9px 48px 9px 10px; border: 0; background: transparent; text-align: left; }
+.list-card-art { display: grid; width: 62px; height: 62px; flex: none; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; place-items: center; gap: 2px; border-radius: 9px; background: var(--background); color: var(--muted); }
 .list-card-poster { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
-.list-card-open strong { max-width: calc(100% - 24px); overflow: hidden; margin-top: 8px; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.list-card-open strong { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .list-card-open small { color: var(--muted); font-size: 11px; }
-.list-card-edit { position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
+.list-card-edit { position: absolute; top: 50%; right: 10px; width: 32px; height: 32px; border-radius: 10px; color: var(--muted); transform: translateY(-50%); }
 .list-detail-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .back-button { padding: 4px 0; border: 0; background: transparent; color: var(--accent-blue); font-weight: 700; }
 .list-edit-button { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 10px; }
@@ -323,7 +324,7 @@ body { font-family: var(--font-sans); font-size: 15px; }
   .cropper-backdrop { align-items: center; }
 }
 
-.app-content { min-height: 100vh; }
+.app-content { min-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 94px - env(safe-area-inset-bottom)); }
 .app-content[inert] { pointer-events: none; user-select: none; -webkit-user-select: none; }
 .search-overlay { z-index: 18; }
 .search-wrap { transition: top .38s cubic-bezier(.22, 1, .36, 1), left .38s cubic-bezier(.22, 1, .36, 1), right .38s cubic-bezier(.22, 1, .36, 1), width .38s cubic-bezier(.22, 1, .36, 1); }
