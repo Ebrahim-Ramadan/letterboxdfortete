@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bookmark, Check, CircleCheck, Clapperboard, Clock3, Eye, Film, Heart, House, Pencil, Plus, Search, Star, X } from 'lucide-react'
+import { Bookmark, Check, CircleCheck, Clapperboard, Clock3, Eye, Film, Heart, House, LoaderCircle, Pencil, Plus, Search, Star, X } from 'lucide-react'
+import { AvatarCropper } from '@/components/avatar-cropper'
 
 type Movie = {
   id: number
@@ -33,12 +34,17 @@ export function MovieDiary() {
   const [results, setResults] = useState<Result[]>([])
   const [searching, setSearching] = useState(false)
   const [searched, setSearched] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const [selected, setSelected] = useState<Movie | Result | null>(null)
   const [editProfile, setEditProfile] = useState(false)
   const [draftProfile, setDraftProfile] = useState<Profile>(defaultProfile)
+  const [cropSource, setCropSource] = useState<string | null>(null)
   const [installPrompt, setInstallPrompt] = useState<any>(null)
   const searchRef = useRef<HTMLDivElement>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const searchControllerRef = useRef<AbortController | null>(null)
+  const searchSequenceRef = useRef(0)
 
   useEffect(() => {
     try {
@@ -59,7 +65,12 @@ export function MovieDiary() {
     window.addEventListener('beforeinstallprompt', captureInstall)
     const dismissSearch = (event: MouseEvent) => { if (searchRef.current && !searchRef.current.contains(event.target as Node)) setSearched(false) }
     document.addEventListener('mousedown', dismissSearch)
-    return () => { window.removeEventListener('beforeinstallprompt', captureInstall); document.removeEventListener('mousedown', dismissSearch) }
+    return () => {
+      window.removeEventListener('beforeinstallprompt', captureInstall)
+      document.removeEventListener('mousedown', dismissSearch)
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+      searchControllerRef.current?.abort()
+    }
   }, [])
   useEffect(() => { if (ready) localStorage.setItem(STORE_KEY, JSON.stringify(movies)) }, [movies, ready])
   useEffect(() => { if (ready) localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)) }, [profile, ready])
@@ -71,19 +82,59 @@ export function MovieDiary() {
   const activeMovies = tab === 'films' ? watched : tab === 'watchlist' ? watchlist : tab === 'likes' ? likes : movies
 
   async function searchMovies(event: React.FormEvent<HTMLFormElement>) {
+    const nativeEvent = event.nativeEvent as SubmitEvent & { isComposing?: boolean; keyCode?: number }
+    if (nativeEvent.isComposing || nativeEvent.keyCode === 229) {
+      event.preventDefault()
+      return
+    }
     event.preventDefault()
-    const value = query.trim()
+    await runMovieSearch(query, true)
+  }
+  async function runMovieSearch(term: string, showAlert = false) {
+    const value = term.trim()
     if (!value) return
-    setSearching(true); setSearched(true)
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    searchTimerRef.current = null
+    searchControllerRef.current?.abort()
+    const controller = new AbortController()
+    searchControllerRef.current = controller
+    const requestId = ++searchSequenceRef.current
+    setSearching(true)
+    setSearched(true)
+    setSearchError('')
     try {
-      const response = await fetch(`/api/movies?query=${encodeURIComponent(value)}`)
+      const response = await fetch(`/api/movies?query=${encodeURIComponent(value)}`, { signal: controller.signal })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Search is taking a tiny cinema break.')
-      setResults(data.results)
+      if (requestId === searchSequenceRef.current) setResults(Array.isArray(data.results) ? data.results : [])
     } catch (error) {
+      if (controller.signal.aborted || requestId !== searchSequenceRef.current) return
+      const message = error instanceof Error ? error.message : 'Search is taking a tiny cinema break.'
       setResults([])
-      window.alert(error instanceof Error ? error.message : 'Search is taking a tiny cinema break.')
-    } finally { setSearching(false) }
+      setSearchError(message)
+      if (showAlert) window.alert(message)
+    } finally {
+      if (requestId === searchSequenceRef.current) setSearching(false)
+    }
+  }
+  function scheduleMovieSearch(term: string) {
+    const value = term.trim()
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    searchControllerRef.current?.abort()
+    searchSequenceRef.current += 1
+    setResults([])
+    setSearchError('')
+    setSearched(Boolean(value))
+    setSearching(Boolean(value))
+    if (!value) return
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null
+      void runMovieSearch(value)
+    }, 360)
+  }
+  function clearSearch() {
+    setQuery('')
+    scheduleMovieSearch('')
   }
   function saveMovie(movie: Movie | Result, status: Movie['status']) {
     const watchedAt = status === 'watched' ? new Date().toISOString() : undefined
@@ -114,9 +165,15 @@ export function MovieDiary() {
   function openProfileEditor() { setDraftProfile(profile); setEditProfile(true) }
   function saveProfile() { const clean = { ...draftProfile, name: draftProfile.name.trim() || 'tete', username: draftProfile.username.trim().replace(/^@/, '') || 'tete' }; setProfile(clean); setEditProfile(false) }
   function chooseAvatar(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+    const input = event.currentTarget
+    const file = input.files?.[0]
     if (!file || !file.type.startsWith('image/')) return
-    const reader = new FileReader(); reader.onload = () => setDraftProfile((current) => ({ ...current, avatar: String(reader.result) })); reader.readAsDataURL(file)
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setCropSource(reader.result)
+    }
+    reader.readAsDataURL(file)
+    input.value = ''
   }
   if (!ready) return <main className="app-shell loading-mark"><Clapperboard size={20} /> loading her little cinema…</main>
 
@@ -130,12 +187,12 @@ export function MovieDiary() {
     <div className="search-wrap" ref={searchRef}>
       <form className="search-form" onSubmit={searchMovies}>
         <Search size={19} aria-hidden="true" />
-        <input value={query} onFocus={() => results.length > 0 && setSearched(true)} onChange={(event) => { setQuery(event.target.value); if (!event.target.value) setSearched(false) }} placeholder="find a movie…" aria-label="Search movies" />
-        {query && <button className="clear-search icon-button" type="button" aria-label="Clear search" onClick={() => { setQuery(''); setSearched(false); setResults([]) }}><X size={16} /></button>}
+        <input value={query} onFocus={() => results.length > 0 && setSearched(true)} onKeyDown={(event) => { if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault() }} onChange={(event) => { setQuery(event.target.value); scheduleMovieSearch(event.target.value) }} placeholder="find a movie…" aria-label="Search movies" />
+        {query && (searching ? <span className="clear-search search-spinner" role="status" aria-label="Searching movies"><LoaderCircle size={16} /></span> : <button className="clear-search icon-button" type="button" aria-label="Clear search" onClick={clearSearch}><X size={16} /></button>)}
         <button className="search-submit icon-button" type="submit" disabled={searching || !query.trim()} aria-label="Search"><Search size={17} /></button>
       </form>
-      {searched && <div className="search-results" aria-live="polite">
-        <div className="results-label">{searching ? 'looking through the movie-verse…' : results.length ? 'omg found these' : 'no films found, try another title'}</div>
+      {searched && <div className="search-results" aria-live="polite" aria-busy={searching}>
+        <div className="results-label">{searching ? 'looking through the movie-verse…' : searchError || (results.length ? 'omg found these' : 'no films found, try another title')}</div>
         {!searching && results.map((result) => <button className="result-row" key={result.id} onClick={() => { setSelected(result); setSearched(false) }}>
           <Poster movie={result} className="result-poster" />
           <span className="result-title"><strong>{result.title}</strong><span>{result.year || 'year unknown'}</span></span>
@@ -160,7 +217,8 @@ export function MovieDiary() {
     <nav className="bottom-nav" aria-label="Diary sections">{([['home', House, 'home'], ['activity', Clock3, 'activity'], ['films', Film, 'films'], ['watchlist', Bookmark, 'later'], ['likes', Heart, 'likes']] as const).map(([id, Icon, label]) => <button key={id} onClick={() => setTab(id)} className={`nav-item ${tab === id ? 'active' : ''}`} aria-label={label} aria-current={tab === id ? 'page' : undefined}><Icon size={20} fill={id === 'likes' && tab === id ? 'currentColor' : 'none'} /><span>{label}</span></button>)}</nav>
 
     {selected && <MovieModal movie={selected} movies={movies} onClose={() => setSelected(null)} onSave={saveMovie} onUpdate={updateMovie} onLike={toggleLike} onRemove={(id) => { setMovies((current) => current.filter((movie) => movie.id !== id)); setSelected(null) }} />}
-    {editProfile && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setEditProfile(false)}><section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title"><button className="modal-close icon-button" onClick={() => setEditProfile(false)} aria-label="Close"><X size={18} /></button><div className="profile-modal-top"><div className="profile-avatar large">{draftProfile.avatar ? <img src={draftProfile.avatar} alt="Profile preview" /> : <span>{draftProfile.name.slice(0, 1).toUpperCase() || 'T'}</span>}</div><button className="text-action" onClick={() => avatarInput.current?.click()}>change her pic <Pencil size={13} /></button><input ref={avatarInput} type="file" accept="image/*" hidden onChange={chooseAvatar} /></div><span className="section-kicker">A LITTLE ABOUT HER</span><h2 id="profile-title">her corner of the cinema</h2><label className="profile-label">name<input value={draftProfile.name} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, name: event.target.value })} /></label><label className="profile-label">username<input value={draftProfile.username} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, username: event.target.value })} /></label><div className="profile-actions"><button className="save-button icon-button" onClick={saveProfile}><Check size={17} /> save</button></div></section></div>}
+    {editProfile && !cropSource && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setEditProfile(false)}><section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title"><button className="modal-close icon-button" onClick={() => setEditProfile(false)} aria-label="Close"><X size={18} /></button><div className="profile-modal-top"><div className="profile-avatar-frame"><div className="profile-avatar large">{draftProfile.avatar ? <img src={draftProfile.avatar} alt="Profile preview" /> : <span>{draftProfile.name.slice(0, 1).toUpperCase() || 'T'}</span>}</div><button className="avatar-edit-icon" onClick={() => avatarInput.current?.click()} aria-label="Change profile picture"><Pencil size={13} /></button></div><input ref={avatarInput} type="file" accept="image/*" hidden onChange={chooseAvatar} /></div><span className="section-kicker">A LITTLE ABOUT HER</span><h2 id="profile-title">her corner of the cinema</h2><label className="profile-label">name<input value={draftProfile.name} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, name: event.target.value })} /></label><label className="profile-label">username<input value={draftProfile.username} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, username: event.target.value })} /></label><div className="profile-actions"><button className="save-button icon-button" onClick={saveProfile}><Check size={17} /> save</button></div></section></div>}
+    {cropSource && <AvatarCropper src={cropSource} onCancel={() => setCropSource(null)} onSave={(avatar) => { setDraftProfile((current) => ({ ...current, avatar })); setCropSource(null) }} />}
   </main>
 }
 
