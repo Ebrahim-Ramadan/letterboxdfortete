@@ -189,7 +189,7 @@ export function MovieDiary() {
   const tabTitle: Record<Tab, string> = { home: 'little diary', activity: 'recent feelings', films: 'films you watched', watchlist: 'movies for later', likes: 'the ones you love' }
   return <main className="app-shell">
     <div className="greeting-row">
-      <div><p className="tiny-note">your own tiny cinema</p><h1>hey, {profile.name}<Heart className="hello-heart" size={17} fill="currentColor" /></h1></div>
+      <div><p className="tiny-note">your own tiny cinema</p><h1>hey {profile.name}<Heart className="hello-heart" size={17} fill="currentColor" /></h1></div>
       <button className="profile-avatar" onClick={openProfileEditor} aria-label="Edit profile">{profile.avatar ? <img src={profile.avatar} alt="Profile" /> : <span>{profile.name.slice(0, 1).toUpperCase()}</span>}<i><Pencil size={11} /></i></button>
     </div>
 
