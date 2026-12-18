@@ -125,7 +125,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .empty-state p { margin: 3px 0 12px; color: var(--muted); font-size: 11px; }
 .empty-state > button { min-height: 34px; padding: 0 12px; border-radius: 11px; background: var(--primary); color: var(--background); font-size: 11px; font-weight: 600; }
 .love-note { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 35px 0 4px; padding: 19px 10px; border-top: 1px solid var(--border); color: var(--muted); text-align: center; }
-.footer-stars { color: var(--primary); font-size: 11px; letter-spacing: .35em; }
+.footer-stars { display: flex; align-items: center; gap: 5px; color: var(--primary); }
 .love-note p { margin: 0; font-size: 11px; line-height: 1.7; }
 .love-note strong { color: var(--foreground); font-weight: 500; }
 .footer-face { color: var(--primary); font-size: 14px; }
