@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
       title?: string
       release_date?: string
       poster_path?: string | null
+      backdrop_path?: string | null
       vote_average?: number
       overview?: string
     }) => ({
@@ -36,6 +37,7 @@ export async function GET(request: NextRequest) {
       year: movie.release_date?.slice(0, 4) ?? '',
       releaseDate: movie.release_date ?? '',
       poster: movie.poster_path ?? null,
+      backdrop: movie.backdrop_path ?? null,
       rating: Number.isFinite(movie.vote_average) ? movie.vote_average ?? 0 : 0,
       overview: String(movie.overview ?? '').slice(0, 3000),
     }))
