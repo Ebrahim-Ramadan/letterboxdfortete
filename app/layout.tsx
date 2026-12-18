@@ -1,26 +1,21 @@
 import { Analytics } from '@vercel/analytics/next'
-import { DM_Serif_Display, Geist } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
-const display = DM_Serif_Display({ subsets: ['latin'], weight: '400', variable: '--font-display' })
-
 export const metadata: Metadata = {
-  title: 'Reel — Your private film journal',
+  title: 'Letterboxd',
   description: 'Keep a private diary of every film you watch and every film you want to see.',
-  applicationName: 'Reel',
+  applicationName: 'Letterboxd',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Reel',
+    title: 'Letterboxd',
   },
   formatDetection: { telephone: false },
   manifest: '/manifest.webmanifest',
-  generator: 'v0.app',
   icons: {
-    icon: '/reel-icon.png',
-    apple: '/reel-icon.png',
+    icon: '/letterboxd-icon.svg',
+    apple: '/letterboxd-icon.svg',
   },
 }
 
@@ -36,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${geist.variable} ${display.variable} bg-background`}>
+    <html lang="en" className="bg-background">
       <body className="antialiased font-sans">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
