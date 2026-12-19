@@ -1,4 +1,6 @@
-const CACHE_NAME = 'letterboxd-shell-v2'
+const CACHE_NAME = 'letterboxd-shell-v3'
+const POSTER_CACHE = 'letterboxd-posters-v1'
+const POSTER_LIMIT = 300
 const APP_SHELL = ['/']
 
 self.addEventListener('install', (event) => {
@@ -7,13 +9,17 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))))
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== POSTER_CACHE).map((key) => caches.delete(key)))))
   self.clients.claim()
 })
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
+  if (request.method === 'GET' && url.hostname === 'image.tmdb.org') {
+    event.respondWith(posterResponse(request))
+    return
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
 
   if (request.mode === 'navigate') {
@@ -31,3 +37,24 @@ self.addEventListener('fetch', (event) => {
     return response
   })))
 })
+
+// Posters never change for a given path, so serve them from the device after the first view.
+async function posterResponse(request) {
+  const cache = await caches.open(POSTER_CACHE)
+  const cached = await cache.match(request.url)
+  if (cached) return cached
+  try {
+    const response = await fetch(request.url, { mode: 'cors', credentials: 'omit' })
+    if (response.ok) {
+      cache.put(request.url, response.clone()).then(() => trimPosters(cache)).catch(() => undefined)
+    }
+    return response
+  } catch {
+    return fetch(request)
+  }
+}
+
+async function trimPosters(cache) {
+  const keys = await cache.keys()
+  if (keys.length > POSTER_LIMIT) await Promise.all(keys.slice(0, keys.length - POSTER_LIMIT).map((key) => cache.delete(key)))
+}

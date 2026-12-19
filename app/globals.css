@@ -357,8 +357,14 @@ body { font-family: var(--font-sans); font-size: 15px; }
 .modal-identification { display: flex; min-height: 94px; align-items: center; gap: 11px; }
 .modal-side-poster { display: block; width: 62px; height: 92px; flex: none; border-radius: 8px; background: var(--background); object-fit: cover; box-shadow: 0 5px 16px rgba(0, 0, 0, .28); }
 .modal-title-block { min-width: 0; flex: 1; }
-.modal-title-block h2 { overflow: hidden; margin: 0 0 5px; font-size: 21px; text-overflow: ellipsis; }
-.modal-meta { line-height: 1.4; }
+.modal-title-block h2 { overflow: hidden; max-width: 100%; margin: 0 0 2px; font-size: 21px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.modal-meta { min-height: 0; gap: 1px 5px; font-size: 10px; line-height: 1.25; }
+.modal-meta svg { width: 10px; height: 10px; flex: none; }
+.director-name { min-width: 0; max-width: 100%; }
+.watchlist-icon { width: 25px; height: 25px; line-height: 0; }
+.list-action-label { min-height: 14px; }
+.watchlist-icon > svg { display: block; }
+.watchlist-icon > svg:last-child { right: -4px; bottom: -4px; width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--card); }
 .watch-now-link { display: grid; width: 42px; min-width: 42px; height: 42px; flex: none; place-items: center; margin: 0; border-radius: 50%; background: var(--primary); color: var(--background); transition: transform .24s cubic-bezier(.22, 1, .36, 1), box-shadow .24s ease; }
 .watch-now-link:active { transform: scale(.9); box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 18%, transparent); }
 .modal-overview { margin-top: 7px; }

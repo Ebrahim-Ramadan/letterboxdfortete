@@ -31,7 +31,7 @@ async function fetchFeed(name: string, id: number, params: Record<string, string
   url.searchParams.set('include_adult', 'false')
   url.searchParams.set('language', 'en-US')
   url.searchParams.set('api_key', apiKey)
-  const response = await fetch(url, { next: { revalidate: 3600 } })
+  const response = await fetch(url, { next: { revalidate: 86400 } })
   if (!response.ok) throw new Error('TMDB could not complete movie discovery.')
   const data = await response.json()
   return {
@@ -76,7 +76,7 @@ export async function GET() {
         'vote_count.gte': '100',
       }, apiKey)),
     ])
-    return NextResponse.json({ genres: feeds }, { headers: { 'Cache-Control': 'private, max-age=3600' } })
+    return NextResponse.json({ genres: feeds }, { headers: { 'Cache-Control': 'private, max-age=86400' } })
   } catch {
     return NextResponse.json({ error: 'Movie discovery is temporarily unavailable.' }, { status: 502 })
   }

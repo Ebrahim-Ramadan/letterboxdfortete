@@ -28,6 +28,33 @@ type GenreFeed = { id: number; name: string; movies: Result[] }
 const STORE_KEY = 'reel-diary-v1'
 const PROFILE_KEY = 'reel-diary-profile-v1'
 const LISTS_KEY = 'letterboxd-lists-v1'
+const DISCOVERY_KEY = 'letterboxd-discovery-v1'
+const localDay = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+function readDiscoveryCache(): { day: string; genres: GenreFeed[] } | null {
+  try {
+    const raw = localStorage.getItem(DISCOVERY_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    const { day, genres } = parsed as { day?: unknown; genres?: unknown }
+    if (typeof day !== 'string' || !Array.isArray(genres)) return null
+    return { day, genres: genres.filter((feed): feed is GenreFeed => Boolean(feed) && typeof feed.id === 'number' && typeof feed.name === 'string' && Array.isArray(feed.movies)) }
+  } catch {
+    return null
+  }
+}
+function writeDiscoveryCache(genres: GenreFeed[]) {
+  try {
+    // Synopses are clamped to a couple of lines in the sheet, so keep the cached copy small.
+    const slim = genres.map((feed) => ({ ...feed, movies: feed.movies.map((movie) => ({ ...movie, overview: movie.overview.slice(0, 500) })) }))
+    localStorage.setItem(DISCOVERY_KEY, JSON.stringify({ day: localDay(), genres: slim }))
+  } catch {
+    // Storage full or unavailable: the feed simply loads from the network next time.
+  }
+}
 const img = (path: string | null) => path ? `https://image.tmdb.org/t/p/w500${path}` : null
 const defaultProfile: Profile = { name: 'tete', username: 'tete', avatar: '/tete-avatar.png' }
 
@@ -119,16 +146,27 @@ export function MovieDiary() {
   }, [hasModal])
   useEffect(() => {
     if (!ready) return
+    // Home feeds are cached on the device for the day: today's copy shows instantly with no
+    // request, and yesterday's copy shows while today's loads quietly in the background.
+    const cached = readDiscoveryCache()
+    const hasCached = Boolean(cached?.genres.length)
+    if (cached && hasCached) setDiscovery(cached.genres)
+    if (cached && hasCached && cached.day === localDay()) return
     const controller = new AbortController()
-    setDiscovering(true)
+    setDiscovering(!hasCached)
     fetch('/api/movies/discover', { signal: controller.signal })
       .then(async (response) => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Movie discovery is temporarily unavailable.')
-        setDiscovery(Array.isArray(data.genres) ? data.genres : [])
+        const genres: GenreFeed[] = Array.isArray(data.genres) ? data.genres : []
+        if (!genres.length && hasCached) return
+        setDiscovery(genres)
+        setDiscoveryError('')
+        writeDiscoveryCache(genres)
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return
+        if (hasCached) return
         setDiscoveryError(error instanceof Error ? error.message : 'Movie discovery is temporarily unavailable.')
       })
       .finally(() => { if (!controller.signal.aborted) setDiscovering(false) })
