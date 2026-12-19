@@ -12,8 +12,8 @@ const SOUND_KEY = 'letterboxd-wheel-sound'
 const CENTER = 150
 const RADIUS = 146
 const SPIN_MS = 4800
-const COLORS = ['var(--accent-green)', 'var(--accent-blue)', 'var(--accent-orange)', '#2c3440']
-const CONFETTI_COLORS = ['var(--accent-green)', 'var(--accent-blue)', 'var(--accent-orange)', '#f1f3f5']
+const COLORS = ['#A6B58B', '#D98F83', '#D9AC73', '#34322b']
+const CONFETTI_COLORS = ['#A6B58B', '#D98F83', '#D9AC73', '#F1E9DA', '#00e054']
 const poster = (path: string | null) => path ? `https://image.tmdb.org/t/p/w185${path}` : null
 
 const polar = (angle: number, radius: number) => {
