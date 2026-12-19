@@ -425,7 +425,9 @@ body { font-family: var(--font-sans); font-size: 15px; }
 .wheel-modes button:active:not(:disabled) { transform: scale(.94); }
 .wheel-modes button.active { border-color: transparent; background: var(--primary); color: var(--background); }
 .wheel-modes b { font-size: 11px; opacity: .75; }
-.wheel-modes .wheel-shuffle { width: 38px; margin-left: auto; padding: 0; }
+.wheel-modes .wheel-shuffle, .wheel-modes .wheel-sound { width: 38px; padding: 0; }
+.wheel-modes .wheel-sound { margin-left: auto; }
+.wheel-modes .wheel-sound[aria-pressed="false"] { color: var(--accent-orange); }
 .wheel-modes button:disabled { opacity: .35; cursor: default; }
 .wheel-stage { position: relative; width: min(76vw, 292px); aspect-ratio: 1; margin: 16px auto 4px; filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .45)); }
 .wheel-disc { position: absolute; inset: 0; transition-property: transform; transition-timing-function: cubic-bezier(.12, .72, .08, 1); will-change: transform; }

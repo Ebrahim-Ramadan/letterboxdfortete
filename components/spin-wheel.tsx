@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Bookmark, Compass, Dices, RotateCw, Shuffle, Star } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Compass, Dices, RotateCw, Shuffle, Star, Volume2, VolumeX } from 'lucide-react'
 import { SheetHandle, backdropClose } from '@/components/sheet-handle'
+import { playTick, playWhoosh, playWin, unlockAudio } from '@/lib/wheel-sound'
 
 export type WheelMovie = { id: number; title: string; year: string; poster: string | null; rating: number }
 
 const MAX_SLICES = 8
+const SOUND_KEY = 'letterboxd-wheel-sound'
 const CENTER = 150
 const RADIUS = 146
 const SPIN_MS = 4800
@@ -38,12 +40,23 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
   const [spinCount, setSpinCount] = useState(0)
   const winnerRef = useRef<P | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const frameRef = useRef<number | null>(null)
+  const discRef = useRef<HTMLDivElement>(null)
+  const pointerRef = useRef<HTMLSpanElement>(null)
+  const [soundOn, setSoundOn] = useState(() => {
+    try { return localStorage.getItem(SOUND_KEY) !== 'off' } catch { return true }
+  })
+  const soundRef = useRef(soundOn)
+  useEffect(() => { soundRef.current = soundOn }, [soundOn])
   const [reduced, setReduced] = useState(false)
   const poolKey = pool.map((movie) => movie.id).join(',')
 
   useEffect(() => {
     setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      if (frameRef.current) cancelAnimationFrame(frameRef.current)
+    }
   }, [])
   // Re-deal when the source list changes (switching list, or the discover feed finishing loading).
   useEffect(() => {
@@ -60,12 +73,15 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
   const finish = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = null
+    if (frameRef.current) cancelAnimationFrame(frameRef.current)
+    frameRef.current = null
     setSpinning(false)
     const picked = winnerRef.current
     winnerRef.current = null
     if (!picked) return
     setWinner(picked)
     setSpinCount((value) => value + 1)
+    if (soundRef.current) playWin()
     if ('vibrate' in navigator) navigator.vibrate(24)
   }, [])
 
@@ -81,6 +97,44 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
     setSpinning(true)
     setRotation(rotation + (reduced ? 360 : 360 * 5) + delta)
     timerRef.current = setTimeout(finish, duration + 400)
+    if (soundRef.current) {
+      unlockAudio()
+      playWhoosh()
+    }
+    trackTicks(current)
+  }
+
+  // Follow the wheel while it eases to a stop and click each time a slice passes the pointer.
+  function trackTicks(startAngle: number) {
+    const disc = discRef.current
+    if (!disc) return
+    const readAngle = () => {
+      const matrix = new DOMMatrix(getComputedStyle(disc).transform)
+      return ((Math.atan2(matrix.b, matrix.a) * 180) / Math.PI + 360) % 360
+    }
+    let previous = startAngle
+    let unwrapped = startAngle
+    let slice = Math.floor(unwrapped / step)
+    const frame = () => {
+      const angle = readAngle()
+      unwrapped += (angle - previous + 360) % 360
+      previous = angle
+      const crossed = Math.floor(unwrapped / step) - slice
+      if (crossed > 0) {
+        slice += crossed
+        if (soundRef.current) playTick()
+        pointerRef.current?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(0deg)' }], { duration: 110, easing: 'ease-out' })
+      }
+      frameRef.current = requestAnimationFrame(frame)
+    }
+    frameRef.current = requestAnimationFrame(frame)
+  }
+
+  function toggleSound() {
+    const next = !soundOn
+    setSoundOn(next)
+    try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off') } catch { /* private mode */ }
+    if (next) { unlockAudio(); playTick() }
   }
 
   function reshuffle() {
@@ -109,12 +163,13 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
       <div className="wheel-modes" role="group" aria-label="Pick from">
         <button className={mode === 'later' ? 'active' : ''} onClick={() => !spinning && setMode('later')} aria-pressed={mode === 'later'} aria-label={`Your Later list, ${later.length} films`}><Bookmark size={16} /><span>Later</span><b>{later.length}</b></button>
         <button className={mode === 'discover' ? 'active' : ''} onClick={() => !spinning && setMode('discover')} aria-pressed={mode === 'discover'} aria-label="Discover new films"><Compass size={16} /><span>Discover</span></button>
+        <button className="wheel-sound" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Turn wheel sound off' : 'Turn wheel sound on'}>{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
         <button className="wheel-shuffle" onClick={reshuffle} disabled={spinning || pool.length <= MAX_SLICES} aria-label="Shuffle the wheel"><Shuffle size={16} /></button>
       </div>
 
       {count >= 2 ? <div className={`wheel-stage ${winner ? 'landed' : ''}`}>
-        <span className="wheel-pointer" aria-hidden="true" />
-        <div className="wheel-disc" style={{ transform: `rotate(${rotation}deg)`, transitionDuration: `${duration}ms` }} onTransitionEnd={(event) => { if (event.target === event.currentTarget && event.propertyName === 'transform') finish() }}>
+        <span className="wheel-pointer" ref={pointerRef} aria-hidden="true" />
+        <div className="wheel-disc" ref={discRef} style={{ transform: `rotate(${rotation}deg)`, transitionDuration: `${duration}ms` }} onTransitionEnd={(event) => { if (event.target === event.currentTarget && event.propertyName === 'transform') finish() }}>
           <svg viewBox="0 0 300 300" aria-hidden="true">
             <circle cx={CENTER} cy={CENTER} r={RADIUS + 3} fill="#14181c" />
             {wedges.map((wedge) => <g key={wedge.movie.id}>
