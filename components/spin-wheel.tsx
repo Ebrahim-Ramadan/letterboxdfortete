@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Bookmark, Compass, Dices, RotateCw, Shuffle, Star, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUpRight, Compass, Dices, RotateCw, Shuffle, Star, Volume2, VolumeX } from 'lucide-react'
 import { SheetHandle, backdropClose } from '@/components/sheet-handle'
 import { playTick, playWhoosh, playWin, unlockAudio } from '@/lib/wheel-sound'
 
@@ -161,7 +161,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
       <SheetHandle onDismiss={onClose} />
       <h2 id="wheel-title" className="sr-only">Spin for a movie</h2>
       <div className="wheel-modes" role="group" aria-label="Pick from">
-        <button className={mode === 'later' ? 'active' : ''} onClick={() => !spinning && setMode('later')} aria-pressed={mode === 'later'} aria-label={`Your Later list, ${later.length} films`}><Bookmark size={16} /><span>Later</span><b>{later.length}</b></button>
+        <button className={mode === 'later' ? 'active' : ''} onClick={() => !spinning && setMode('later')} aria-pressed={mode === 'later'} aria-label={`Your Later list, ${later.length} films`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13.65 21.36A9.5 9.5 0 1 1 21.36 13.65" /><path d="M12 12 7.6 10.9M12 12l5.2-4.6" /><path d="M19 16v6M16 19h6" /></svg><span>Later</span><b>{later.length}</b></button>
         <button className={mode === 'discover' ? 'active' : ''} onClick={() => !spinning && setMode('discover')} aria-pressed={mode === 'discover'} aria-label="Discover new films"><Compass size={16} /><span>Discover</span></button>
         <button className="wheel-sound" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Turn wheel sound off' : 'Turn wheel sound on'}>{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
         <button className="wheel-shuffle" onClick={reshuffle} disabled={spinning || pool.length <= MAX_SLICES} aria-label="Shuffle the wheel"><Shuffle size={16} /></button>
