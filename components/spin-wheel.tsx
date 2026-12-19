@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Compass, Dices, RotateCw, Shuffle, Star, Volume2, VolumeX } from 'lucide-react'
 import { SheetHandle, backdropClose } from '@/components/sheet-handle'
 import { playTick, playWhoosh, playWin, unlockAudio } from '@/lib/wheel-sound'
+import { hapticTick, hapticWin } from '@/lib/haptics'
 
 export type WheelMovie = { id: number; title: string; year: string; poster: string | null; rating: number }
 
@@ -81,8 +82,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
     if (!picked) return
     setWinner(picked)
     setSpinCount((value) => value + 1)
-    if (soundRef.current) playWin()
-    if ('vibrate' in navigator) navigator.vibrate(24)
+    if (soundRef.current) { playWin(); hapticWin() }
   }, [])
 
   function spin() {
@@ -100,6 +100,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
     if (soundRef.current) {
       unlockAudio()
       playWhoosh()
+      if (soundRef.current) hapticTick()
     }
     trackTicks(current)
   }
@@ -122,7 +123,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
       const crossed = Math.floor(unwrapped / step) - slice
       if (crossed > 0) {
         slice += crossed
-        if (soundRef.current) playTick()
+        if (soundRef.current) { playTick(); hapticTick() }
         pointerRef.current?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(0deg)' }], { duration: 110, easing: 'ease-out' })
       }
       frameRef.current = requestAnimationFrame(frame)
@@ -134,7 +135,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
     const next = !soundOn
     setSoundOn(next)
     try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off') } catch { /* private mode */ }
-    if (next) { unlockAudio(); playTick() }
+    if (next) { unlockAudio(); playTick(); hapticTick() }
   }
 
   function reshuffle() {
