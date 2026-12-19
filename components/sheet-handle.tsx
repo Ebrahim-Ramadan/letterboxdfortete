@@ -170,7 +170,12 @@ export function backdropClose(onClose: () => void) {
   return {
     onMouseDown: (event: React.MouseEvent) => { pressedOnBackdrop = event.target === event.currentTarget },
     onClick: (event: React.MouseEvent) => {
-      if (pressedOnBackdrop && event.target === event.currentTarget) onClose()
+      const backdrop = event.currentTarget as HTMLElement
+      if (pressedOnBackdrop && event.target === backdrop) {
+        if (backdrop.classList.contains('closing')) return
+        backdrop.classList.add('closing')
+        window.setTimeout(onClose, 190)
+      }
       pressedOnBackdrop = false
     },
   }

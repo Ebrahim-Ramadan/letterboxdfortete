@@ -676,3 +676,58 @@ body::after { content: ''; position: fixed; z-index: 100; inset: 0; pointer-even
 .shelf-head + .lists-toolbar .create-list-button { position: absolute; top: -66px; right: 0; width: 44px; height: 44px; }
 .list-detail-heading { margin-bottom: 6px; }
 .modal-close { background: rgba(16,16,15,.82); border-color: var(--border); }
+
+/* ============ minimal pass ============ */
+.shelf-head + .lists-toolbar { position: static; height: auto; margin: 0 0 10px; }
+.shelf-head + .lists-toolbar .create-list-button { position: static; }
+.lists-toolbar { justify-content: flex-end; margin-bottom: 14px; }
+.featured-film { aspect-ratio: 4 / 3.3; }
+.featured-copy { right: 16px; bottom: 16px; left: 16px; gap: 2px; }
+.featured-copy strong { display: -webkit-box; overflow: hidden; font-size: clamp(26px, 8.4vw, 34px); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.peek-heading { padding-bottom: 7px; }
+.peek-heading h3 { min-width: 0; overflow: hidden; font-size: clamp(22px, 6.8vw, 26px); text-overflow: ellipsis; white-space: nowrap; }
+.movie-card-copy { padding-top: 7px; }
+.movie-card-copy > strong { font-size: 11px; }
+.empty-state { min-height: 52dvh; }
+.empty-state strong { max-width: 14ch; margin-inline: auto; font-size: 26px; overflow-wrap: anywhere; }
+.profile-modal { padding-top: 38px; }
+.profile-stats b { font-size: 28px; }
+.modal-content { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.movie-actions { border-bottom: 0; }
+.rating-box { margin-top: 4px; }
+.modal-meta { min-width: 0; flex-wrap: wrap; row-gap: 0; }
+.director-name { max-width: 100%; }
+.list-card-open strong { overflow-wrap: anywhere; }
+.list-detail-cover h2 { overflow-wrap: anywhere; font-size: clamp(34px, 11vw, 44px); }
+.result-title { min-width: 0; }
+.wheel-winner strong, .wheel-winner span { min-width: 0; }
+.toast-message { max-width: calc(100vw - 32px); text-align: center; }
+.list-picker-options button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-label input { min-width: 0; }
+
+/* every action is animated */
+button { transition: transform var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+button:active:not(:disabled) { transform: scale(.94); }
+.movie-card:active, .rail-card:active { transform: scale(.955); }
+.featured-film:active { transform: scale(.98); }
+.like-action.selected svg { animation: pop-heart .5s var(--ease); }
+.watch-action.selected svg { animation: pop-eye .45s var(--ease); }
+.watchlist-action.selected .watchlist-icon { animation: pop-soft .45s var(--ease); }
+.letterboxd-action:not(.selected) svg { animation: none; }
+.star-picker button.rated svg { animation: pop-star .34s var(--ease) backwards; }
+.favorite-badge, .status-badge { animation: pop-soft .4s var(--ease) backwards; }
+.nav-item.active svg { animation: pop-soft .4s var(--ease); }
+.list-card, .wheel-winner { animation: soft-pop .35s var(--ease) both; }
+.peek-section, .content-section .movie-grid, .list-detail-cover, .empty-state { animation: float-in .4s var(--ease) both; }
+.search-form:focus-within { transition: border-color .2s ease; }
+.profile-avatar:active, .wheel-button:active { transform: scale(.9); }
+.modal-backdrop.closing { animation: fade-out .19s ease forwards; }
+.modal-backdrop.closing > * { translate: 0 100%; transition: translate .19s cubic-bezier(.4, 0, 1, 1); }
+.modal-backdrop.closing > .avatar-cropper, .modal-backdrop.closing > .movie-modal { animation: none; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-heart { 0% { transform: scale(.6); } 45% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes pop-eye { 0% { transform: scale(.7) scaleY(.3); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes pop-soft { 0% { transform: scale(.7); opacity: .4; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pop-star { 0% { transform: scale(.5) rotate(-20deg); } 60% { transform: scale(1.25) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+@media (max-width: 596px) { .poster-rail { margin-inline: -18px; padding-inline: 18px; scroll-padding-inline: 18px; } }
+@media (max-width: 350px) { .poster-rail { margin-inline: -14px; padding-inline: 14px; scroll-padding-inline: 14px; } }

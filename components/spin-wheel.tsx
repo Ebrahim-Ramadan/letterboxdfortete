@@ -159,7 +159,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
   return <div className="modal-backdrop" {...backdropClose(() => onClose())}>
     <section className="wheel-modal list-picker-modal sheet" role="dialog" aria-modal="true" aria-labelledby="wheel-title">
       <SheetHandle onDismiss={onClose} />
-      <h2 id="wheel-title">Spin for a movie</h2>
+      <h2 id="wheel-title" className="sr-only">Spin for a movie</h2>
       <div className="wheel-modes" role="group" aria-label="Pick from">
         <button className={mode === 'later' ? 'active' : ''} onClick={() => !spinning && setMode('later')} aria-pressed={mode === 'later'} aria-label={`Your Later list, ${later.length} films`}><Bookmark size={16} /><span>Later</span><b>{later.length}</b></button>
         <button className={mode === 'discover' ? 'active' : ''} onClick={() => !spinning && setMode('discover')} aria-pressed={mode === 'discover'} aria-label="Discover new films"><Compass size={16} /><span>Discover</span></button>
@@ -173,7 +173,7 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
           <svg viewBox="0 0 300 300" aria-hidden="true">
             <circle cx={CENTER} cy={CENTER} r={RADIUS + 3} fill="#14181c" />
             {wedges.map((wedge) => <g key={wedge.movie.id}>
-              <path d={wedge.path} style={{ fill: wedge.color }} stroke="#14181c" strokeWidth="2" />
+              <path d={wedge.path} style={{ fill: wedge.color }} stroke="#171716" strokeWidth="2" />
               <g transform={`rotate(${wedge.mid} ${wedge.thumb.x} ${wedge.thumb.y})`}>
                 <defs><clipPath id={`wheel-clip-${wedge.index}`}><circle cx={wedge.thumb.x} cy={wedge.thumb.y} r={wedge.size} /></clipPath></defs>
                 <circle cx={wedge.thumb.x} cy={wedge.thumb.y} r={wedge.size} fill="#14181c" />
@@ -193,9 +193,10 @@ export function SpinWheel<P extends WheelMovie>({ later, discover, onOpen, onClo
       <div className="wheel-result" aria-live="polite">
         {winner ? <div className="wheel-winner" key={spinCount}>
           {poster(winner.poster) ? <img src={poster(winner.poster) ?? undefined} alt="" /> : <span className="wheel-winner-fallback">{winner.title.slice(0, 1)}</span>}
-          <div><small>Tonight&apos;s pick</small><strong>{winner.title}</strong><span>{winner.year || 'Year unknown'} <i>·</i> <Star size={11} fill="currentColor" /> {winner.rating.toFixed(1)}</span></div>
+          <div><strong>{winner.title}</strong><span>{winner.year || 'Year unknown'} <i>·</i> <Star size={11} fill="currentColor" /> {winner.rating.toFixed(1)}</span></div>
           <button onClick={() => onOpen(winner)} aria-label={`Open ${winner.title}`}><ArrowUpRight size={20} /></button>
-        </div> : count >= 2 ? <p className="wheel-hint">{spinning ? 'Good luck…' : 'Tap the wheel to spin'}</p> : null}
+        </div>
+        : null}
       </div>
     </section>
   </div>
