@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Check, X, ZoomIn } from 'lucide-react'
-import { SheetHandle } from '@/components/sheet-handle'
+import { SheetHandle, backdropClose } from '@/components/sheet-handle'
 
 type AvatarCropperProps = {
   src: string
@@ -122,7 +122,7 @@ export function AvatarCropper({ src, onCancel, onSave }: AvatarCropperProps) {
   }
 
   return (
-    <div className="modal-backdrop cropper-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
+    <div className="modal-backdrop cropper-backdrop" {...backdropClose(() => onCancel())}>
       <section className="avatar-cropper sheet" role="dialog" aria-modal="true" aria-labelledby="crop-title">
         <SheetHandle onDismiss={onCancel} />
         <button className="modal-close icon-button" onClick={onCancel} aria-label="Cancel crop"><X size={18} /></button>
