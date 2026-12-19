@@ -165,8 +165,8 @@ export function SheetHandle({ onDismiss }: { onDismiss: () => void }) {
 // Closes a sheet when the dim backdrop itself is tapped. It waits for the click (not the press), so
 // the tap doesn't fall through to whatever sits underneath once the sheet unmounts, and a drag that
 // starts inside the sheet and ends on the backdrop doesn't close it.
+let pressedOnBackdrop = false // module-level so a re-render between press and click can't lose it
 export function backdropClose(onClose: () => void) {
-  let pressedOnBackdrop = false
   return {
     onMouseDown: (event: React.MouseEvent) => { pressedOnBackdrop = event.target === event.currentTarget },
     onClick: (event: React.MouseEvent) => {

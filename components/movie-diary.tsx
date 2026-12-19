@@ -20,6 +20,7 @@ type Movie = {
   personalRating: number
   watchedAt?: string
   favorite: boolean
+  pinned?: boolean
 }
 type Result = Omit<Movie, 'status' | 'personalRating' | 'watchedAt' | 'favorite'>
 type Tab = 'home' | 'films' | 'watchlist' | 'lists'
@@ -83,6 +84,7 @@ export function MovieDiary() {
   const [listName, setListName] = useState('')
   const [pickerMovie, setPickerMovie] = useState<Movie | Result | null>(null)
   const [wheelOpen, setWheelOpen] = useState(false)
+  const [favPickerOpen, setFavPickerOpen] = useState(false)
   const [activeListId, setActiveListId] = useState<string | null>(null)
   const searchRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -98,7 +100,12 @@ export function MovieDiary() {
       const storedMovies = localStorage.getItem(STORE_KEY)
       if (storedMovies) {
         const parsed: unknown = JSON.parse(storedMovies)
-        if (Array.isArray(parsed)) setMovies(parsed.filter((item): item is Movie => item && typeof item.id === 'number' && typeof item.title === 'string' && (item.status === 'watched' || item.status === 'watchlist' || item.status === 'none')))
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((item): item is Movie => item && typeof item.id === 'number' && typeof item.title === 'string' && (item.status === 'watched' || item.status === 'watchlist' || item.status === 'none'))
+          // Likes used to double as the 4 profile favorites; keep those as the starting favorites.
+          if (!valid.some((item) => 'pinned' in item)) { let n = 0; for (const item of valid) item.pinned = Boolean(item.favorite) && n++ < 4 }
+          setMovies(valid)
+        }
       }
       const storedProfile = localStorage.getItem(PROFILE_KEY)
       if (storedProfile) {
@@ -178,6 +185,7 @@ export function MovieDiary() {
   const watched = useMemo(() => movies.filter((movie) => movie.status === 'watched'), [movies])
   const watchlist = useMemo(() => movies.filter((movie) => movie.status === 'watchlist'), [movies])
   const likes = useMemo(() => movies.filter((movie) => movie.favorite), [movies])
+  const pinnedFilms = useMemo(() => movies.filter((movie) => movie.favorite && movie.pinned).slice(0, 4), [movies])
   const activeList = lists.find((list) => list.id === activeListId)
   const wheelDiscover = useMemo(() => {
     const seen = new Set<number>()
@@ -293,18 +301,21 @@ export function MovieDiary() {
   function toggleLike(movie: Movie | Result) {
     const existing = movies.find((item) => item.id === movie.id)
     if (existing?.favorite) {
-      updateMovie(movie.id, { favorite: false })
-      showToast('Removed from favorites')
-    } else if (likes.length >= 4) {
-      showToast('You can keep up to 4 favorites')
+      updateMovie(movie.id, { favorite: false, pinned: false })
+      showToast('Removed from likes')
     } else if (existing) {
       updateMovie(movie.id, { favorite: true })
-      showToast('Added to favorites')
+      showToast('Liked')
     } else {
       setMovies((current) => [{ ...movie, status: 'watchlist', personalRating: 0, favorite: true }, ...current])
       setSelected({ ...movie, status: 'watchlist', personalRating: 0, favorite: true })
-      showToast('Added to favorites')
+      showToast('Liked')
     }
+  }
+  function togglePinned(movie: Movie) {
+    if (movie.pinned) updateMovie(movie.id, { pinned: false })
+    else if (pinnedFilms.length >= 4) showToast('Pick up to 4 favorites')
+    else updateMovie(movie.id, { pinned: true })
   }
   function rateMovie(movie: Movie | Result, personalRating: number) {
     const watchedAt = movies.find((item) => item.id === movie.id)?.watchedAt ?? new Date().toISOString()
@@ -432,7 +443,8 @@ export function MovieDiary() {
     </div>
 
     {selected && <MovieModal key={selected.id} movie={selected} movies={movies} lists={lists} onClose={() => setSelected(null)} onToggleWatched={toggleWatched} onToggleWatchlist={toggleWatchlist} onRate={rateMovie} onLike={toggleLike} onAddToList={(movie) => setPickerMovie(movie)} showToast={showToast} />}
-    {editProfile && !cropSource && <div className="modal-backdrop" {...backdropClose(() => setEditProfile(false))}><section className="profile-modal sheet" role="dialog" aria-modal="true" aria-labelledby="profile-title"><SheetHandle onDismiss={() => setEditProfile(false)} /><div className="profile-modal-top"><div className="profile-avatar-frame"><div className="profile-avatar large">{draftProfile.avatar ? <img src={draftProfile.avatar} alt="Profile preview" /> : <span>{draftProfile.name.slice(0, 1).toUpperCase() || 'T'}</span>}</div><button className="avatar-edit-icon" onClick={() => avatarInput.current?.click()} aria-label="Change profile picture"><Pencil size={13} /></button></div><input ref={avatarInput} type="file" accept="image/*" hidden onChange={chooseAvatar} /></div><h2 id="profile-title" className="sr-only">your little corner</h2><div className="profile-stats"><div><b>{watched.length}</b><span>watched</span></div><div><b>{watchlist.length}</b><span>later</span></div><div><b>{lists.length}</b><span>lists</span></div></div><div className="profile-favs"><div className="profile-fav-row">{Array.from({ length: 4 }, (_, i) => likes[i] ? <Poster key={likes[i].id} movie={likes[i]} className="fav-poster" /> : <span key={i} className="fav-empty"><Heart size={14} /></span>)}</div></div><label className="profile-label">name<input value={draftProfile.name} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, name: event.target.value })} /></label><label className="profile-label">username<input value={draftProfile.username} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, username: event.target.value })} /></label><div className="profile-actions">    <button className="save-button icon-button" onClick={saveProfile} aria-label="Save profile"><Check size={17} /></button></div></section></div>}
+    {editProfile && !cropSource && <div className="modal-backdrop" {...backdropClose(() => setEditProfile(false))}><section className="profile-modal sheet" role="dialog" aria-modal="true" aria-labelledby="profile-title"><SheetHandle onDismiss={() => setEditProfile(false)} /><div className="profile-modal-top"><div className="profile-avatar-frame"><div className="profile-avatar large">{draftProfile.avatar ? <img src={draftProfile.avatar} alt="Profile preview" /> : <span>{draftProfile.name.slice(0, 1).toUpperCase() || 'T'}</span>}</div><button className="avatar-edit-icon" onClick={() => avatarInput.current?.click()} aria-label="Change profile picture"><Pencil size={13} /></button></div><input ref={avatarInput} type="file" accept="image/*" hidden onChange={chooseAvatar} /></div><h2 id="profile-title" className="sr-only">your little corner</h2><div className="profile-stats"><div><b>{watched.length}</b><span>watched</span></div><div><b>{watchlist.length}</b><span>later</span></div><div><b>{lists.length}</b><span>lists</span></div></div><div className="profile-favs"><div className="profile-fav-row">{Array.from({ length: 4 }, (_, i) => <button key={i} type="button" className={pinnedFilms[i] ? 'fav-slot' : 'fav-slot fav-empty'} onClick={() => setFavPickerOpen(true)} aria-label={pinnedFilms[i] ? `Favorite: ${pinnedFilms[i].title}. Change favorites` : 'Choose a favorite'}>{pinnedFilms[i] ? <Poster movie={pinnedFilms[i]} className="fav-poster" /> : <Plus size={16} />}</button>)}</div></div><label className="profile-label">name<input value={draftProfile.name} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, name: event.target.value })} /></label><label className="profile-label">username<input value={draftProfile.username} maxLength={24} onChange={(event) => setDraftProfile({ ...draftProfile, username: event.target.value })} /></label><div className="profile-actions">    <button className="save-button icon-button" onClick={saveProfile} aria-label="Save profile"><Check size={17} /></button></div></section></div>}
+    {favPickerOpen && <div className="modal-backdrop fav-backdrop" {...backdropClose(() => setFavPickerOpen(false))}><section className="list-picker-modal fav-picker sheet" role="dialog" aria-modal="true" aria-label="Choose favorites"><SheetHandle onDismiss={() => setFavPickerOpen(false)} />{likes.length ? <div className="movie-grid fav-grid">{likes.map((movie) => <button key={movie.id} type="button" className={`movie-card fav-choice ${movie.pinned ? 'picked' : ''}`} onClick={() => togglePinned(movie)} aria-pressed={Boolean(movie.pinned)} aria-label={movie.title}><div className="poster-wrap"><Poster movie={movie} className="movie-poster" />{movie.pinned && <span className="status-badge picked-badge"><Check size={12} /></span>}</div><div className="movie-card-copy"><strong>{movie.title}</strong></div></button>)}</div> : <EmptyState title="like a film first" note="" />}</section></div>}
     {cropSource && <AvatarCropper src={cropSource} onCancel={() => setCropSource(null)} onSave={(avatar) => { setDraftProfile((current) => ({ ...current, avatar })); setCropSource(null) }} />}
     {pickerMovie && <div className="modal-backdrop" {...backdropClose(() => setPickerMovie(null))}><section className="list-picker-modal sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title"><SheetHandle onDismiss={() => setPickerMovie(null)} /><h2 id="picker-title">Lists</h2><p className="picker-movie-title">{pickerMovie.title}</p>{lists.length ? <div className="list-picker-options">{lists.map((list) => { const inList = list.movieIds.includes(pickerMovie.id); return <button key={list.id} onClick={() => toggleMovieInList(list.id)}><span>{list.name}</span><small>{list.movieIds.length}</small>{inList ? <Check size={18} /> : <Plus size={17} />}</button> })}</div> : <p className="picker-empty">No lists yet</p>}<button className="create-list-button picker-create icon-only-button" aria-label="Create list" onClick={() => openListEditor()}><Plus size={20} /></button></section></div>}
     {listEditor !== undefined && <div className="modal-backdrop" {...backdropClose(() => setListEditor(undefined))}><form className="list-editor-modal sheet" role="dialog" aria-modal="true" aria-labelledby="list-editor-title" onSubmit={saveList}><SheetHandle onDismiss={() => setListEditor(undefined)} /><h2 id="list-editor-title">{listEditor ? 'Edit list' : 'New list'}</h2><label className="profile-label">list name<input autoFocus value={listName} maxLength={40} onChange={(event) => setListName(event.target.value)} placeholder="e.g. cozy Sunday movies" /></label><div className="profile-actions">{listEditor && <button type="button" className="delete-list-button" onClick={() => deleteList(listEditor.id)} aria-label="Delete list"><Trash2 size={17} /></button>}<button className="save-button icon-button" type="submit" aria-label="Save list"><Check size={17} /></button></div></form></div>}

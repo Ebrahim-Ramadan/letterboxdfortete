@@ -127,7 +127,6 @@ export function AvatarCropper({ src, onCancel, onSave }: AvatarCropperProps) {
         <SheetHandle onDismiss={onCancel} />
         <span className="section-kicker">MAKE IT YOURS</span>
         <h2 id="crop-title">crop your picture</h2>
-        <p className="crop-instructions">Drag or use arrow keys to reposition, then zoom until it feels right.</p>
         <div
           ref={frameRef}
           className={`crop-frame ${layout ? 'is-ready' : ''}`}
